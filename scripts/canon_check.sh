@@ -38,7 +38,7 @@
 #
 # The redaction patterns are SHAPE-based on purpose: this repository must never
 # spell a private name in order to find one (docs/PUBLIC-REDACTION.md). The one
-# github.com URL admitted outside the three public repositories is the fictional
+# github.com URL admitted outside the four public repositories is the fictional
 # fixture the rendered scripts/release-publish.sh carries in a comment (the
 # legend's Acme family, owner `acme`, repository `widget`) -- that exact URL and
 # nothing wider.
@@ -247,7 +247,7 @@ self_test() {
   d=$(mk bankok); printf '%s %s\n' "bankai-""handbooks" "bankai-""session" > "$d/a.md"; expect "the admitted bankai slugs pass" 0 "$d" redaction
   d=$(mk site);   printf '%s %s %s\n' "zheref""/""bankai-""site" "bankai-""site" "https://github.com""/zheref""/""bankai-""site" > "$d/a.md"; expect "the public Bankai site passes by name" 0 "$d" redaction
   d=$(mk sitex);  printf '%s %s\n' "zheref""/""bankai-""sites" "bankai-""site-private" > "$d/a.md"; expect "the Bankai site's name with a longer tail is refused" 1 "$d" redaction
-  d=$(mk gh);     printf '%s\n' "https://github.com""/acme/other" > "$d/a.md"; expect "a github.com link outside the three repos is refused" 1 "$d" redaction
+  d=$(mk gh);     printf '%s\n' "https://github.com""/acme/other" > "$d/a.md"; expect "a github.com link outside the four repos is refused" 1 "$d" redaction
   d=$(mk ghfx);   printf '%s and %s\n' "https://github.com""/acme/widget.git" "https://github.com""/zheref/hatsu#1" > "$d/a.md"; expect "the publisher fixture and a public issue link pass" 0 "$d" redaction
   d=$(mk ghpfx);  printf '%s\n' "https://github.com""/zheref""/hatsu-private" > "$d/a.md"; expect "a public prefix with more slug characters is refused" 1 "$d" redaction
   d=$(mk linked); printf '%s%s\n' "[RA-IS-#12]" "(https://x)" > "$d/a.md";      expect "a linked placeholder id is refused" 1 "$d" redaction
