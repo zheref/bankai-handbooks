@@ -42,14 +42,28 @@ per-surface mirror rendered from a **tag** of this repository by Hatsu/Nen, with
   `hatsu:build`, `aka`, `mukai` and `en` drive a PR here to its G4 merge prompt.
 - Rule ids are append-only and stable; `handbooks/VERSION` bumps with every change to the canon a
   consumer mirrors (`AGENTS.md` § 2 rule 3) — a machinery-only change leaves it where it is.
-- Publishing a release here (never a draft or a prerelease) notifies the public Bankai site:
+- Publishing a release here notifies the public Bankai site:
   [`.github/workflows/notify-site.yml`](.github/workflows/notify-site.yml) sends one
   `source-released` dispatch to `zheref/bankai-site`, whose sources refresh then starts at once
-  instead of at its next poll. It needs, from the maintainer (ruling R-2026-11-17-03): the Jiraiya
-  GitHub App (Contents read and write only, installed on `zheref/bankai-site` only), this
-  repository's secrets `JIRAIYA_APP_ID` and `JIRAIYA_APP_PRIVATE_KEY`, and the site's variable
-  `SOURCE_RELEASE_ACTOR` set to the App's `<app-slug>[bot]` login. Until then a published release
-  fails that run, saying the site was not notified; the release itself is never touched.
+  instead of at its daily poll. It never sends for a draft or a prerelease, and a prerelease promoted
+  later to a full release is not notified either (promotion fires `released`, not `published`; the
+  site's daily poll picks it up). `scripts/canon_check.sh workflows`, a CI job of `canon.yml`, holds
+  its trigger, guard, token and target. The maintainer provisions it (ruling R-2026-11-17-03); until
+  then a published release fails that run, saying the site was not notified, and the release itself
+  is never touched:
+  1. create the Jiraiya GitHub App with Contents read and write only;
+  2. install it on `zheref/bankai-site` only;
+  3. add this repository's secrets `JIRAIYA_APP_ID` and `JIRAIYA_APP_PRIVATE_KEY`;
+  4. set the site's variable `SOURCE_RELEASE_ACTOR` to the App's `<app-slug>[bot]` login;
+  5. re-run the last red `notify-site` run, or publish the next release, and confirm one
+     `repository_dispatch` run of the site's sources refresh.
+
+  **This is the first credential this repository has ever held.** A repository secret is readable
+  by any workflow run here, including one added on any pushed branch, and this key mints
+  `contents: write` tokens on `zheref/bankai-site`, whose default branch is unprotected and deploys
+  on push: a leaked key is a direct site deploy that skips the maintainer's merge. A GitHub
+  Environment restricted to release tags for the two secrets, and a ruleset on the site's default
+  branch with no bypass for the App, would close that; both are open questions on BH-PR-#32.
 - This repository is public by design and **names no private repository** —
   [`docs/PUBLIC-REDACTION.md`](docs/PUBLIC-REDACTION.md).
 - Where everything came from, what was renamed, reconciled and left behind:

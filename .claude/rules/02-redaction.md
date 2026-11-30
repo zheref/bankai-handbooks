@@ -43,7 +43,7 @@ grep -rniE '<the product-family names from your private redaction list>' --exclu
 ```
 
 `scripts/canon_check.sh` holds the four shape-based detectors — any `bankai-<x>` other than this
-repository, the stack ids and the admitted skill and term names (`bankai-quality`, `bankai-rule`, `bankai-mode`) and the public site `bankai-site`; any owner slug other than the four public ones;
+repository, the stack ids and the admitted skill and term names (`bankai-quality`, `bankai-rule`, `bankai-mode`) and the public site's bare name `bankai-site` (in prose it passes under any owner, as the other public names do; only its URL is held to `zheref`); any `zheref/` owner slug other than the four public ones;
 any `github.com` link outside the four public repositories (the one admitted fixture is the fictional
 `acme` widget URL inside the rendered `scripts/release-publish.sh`, that exact URL and nothing wider);
 any **linked** placeholder object id — applied to the match alone and anchored to the whole slug, over
