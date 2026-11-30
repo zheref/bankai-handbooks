@@ -1,18 +1,21 @@
 # There is no build here: the product is prose. What CI enforces instead is the
 # three things a public canon repository can silently get wrong -- leaking a
 # private name, shipping a link that does not resolve, and a nen/ declaration
-# that does not parse. All three live in ONE script, scripts/canon_check.sh,
+# that does not parse -- plus a fourth: the release notifier
+# (.github/workflows/notify-site.yml, this repository's only credential) keeping
+# its trigger, guard, token and target. All four live in ONE script, scripts/canon_check.sh,
 # which is also the `lint` verb of the canon lane (nen/contract.json) that
 # every Hatsu turn runs locally; each job below runs one of its checks with the
 # same patterns over the committable set -- locally that set also holds untracked
 # drafts, so the local run scans a superset of what CI sees and a local pass
-# implies the CI pass. A fourth job runs the script's own self-test (QA-18).
+# implies the CI pass. One more job runs the script's own self-test (QA-18).
 #
 # The redaction job is the load-bearing one. This repository is PUBLIC and its
 # sources were PRIVATE, so a reintroduced name is a one-way door: a push is not
 # retractable by a later delete. The patterns are SHAPE-based on purpose -- this
 # repository must never spell a private name in order to find one, which is why
-# there is no allow-list of real names anywhere in this tree.
+# there is no allow-list of PRIVATE names anywhere in this tree; the only real
+# names admitted are the public repositories docs/PUBLIC-REDACTION.md lists.
 name: canon
 
 on:
@@ -118,6 +121,14 @@ jobs:
           echo "nen digest verified against the trusted contract's linux-x64 key"
       - name: nen schema check
         run: bash scripts/canon_check.sh taxonomy
+
+  workflows:
+    name: workflows
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: The release notifier keeps its trigger, guard, token and target
+        run: bash scripts/canon_check.sh workflows
 
   self-test:
     name: self-test

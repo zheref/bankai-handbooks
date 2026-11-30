@@ -10,7 +10,7 @@
 # and in CI per job.
 #
 # USAGE
-#   scripts/canon_check.sh [all | redaction | links | taxonomy]   (default: all)
+#   scripts/canon_check.sh [all | redaction | links | taxonomy | workflows]   (default: all)
 #   scripts/canon_check.sh --self-test
 #
 # WHAT IS SCANNED: the COMMITTABLE set, `git ls-files --cached --others
@@ -44,7 +44,7 @@
 # nothing wider.
 set -uo pipefail
 
-usage() { echo "usage: scripts/canon_check.sh [all | redaction | links | taxonomy] | --self-test" >&2; exit 2; }
+usage() { echo "usage: scripts/canon_check.sh [all | redaction | links | taxonomy | workflows] | --self-test" >&2; exit 2; }
 [ "$#" -le 1 ] || usage
 what="${1:-all}"
 
@@ -100,20 +100,25 @@ check() { # title, detector (ERE), allow-list (ERE over the lower-cased match fi
 }
 
 redaction() {
-  # Every detector takes the WHOLE slug (every slug character after the prefix), so
-  # the anchored allow-list sees an admitted slug with a longer tail whole and
-  # refuses it; a URL is taken as host/owner/repo only, so two URLs side by side in
-  # a JSON array or a table cell are two matches, never one.
+  # Every detector takes the WHOLE slug -- every character a GitHub repository name
+  # may carry after the prefix, `.` included, so a dotted tail is part of the slug --
+  # and the anchored allow-list sees an admitted slug with a longer tail whole and
+  # refuses it; one trailing full stop (a sentence's) is admitted. A URL is taken as
+  # host/owner/repo only, so two URLs side by side in a JSON array or a table cell
+  # are two matches, never one.
   # Lower-case only, on purpose: a repository slug is lower-case, while `Bankai-Agent:`,
   # `Bankai-Run:` (trailer keys), `Bankai-owned` (prose) and `BANKAI-AGENTS-ROSTER` (a
   # document title) are system names the policy keeps (docs/PUBLIC-REDACTION.md,
   # "What is deliberately not redacted").
   # The public repositories are zheref/hatsu, zheref/nen, this one, and the public
-  # Bankai site, zheref/bankai-site, admitted by name for the release notifier
-  # (.github/workflows/notify-site.yml, zheref/bankai-handbooks#25), nothing wider.
+  # Bankai site, zheref/bankai-site, admitted for the release notifier
+  # (.github/workflows/notify-site.yml, zheref/bankai-handbooks#25). As with the
+  # other public names, the bare name `bankai-site` passes anywhere, so a prose
+  # `<other-owner>/bankai-site` (no URL) is not refused; the owner slug and the
+  # github.com URL pass only under zheref, so a URL under another owner is refused.
   check "a bankai-<x> slug that is not this repo, a stack id or a skill name" \
-    '\bbankai-[a-z0-9_-]+' \
-    '^bankai-(handbooks|machinery|quality|mode|rule|session|site)$'
+    '\bbankai-[a-z0-9_.-]+' \
+    '^bankai-(handbooks|machinery|quality|mode|rule|session|site)\\.?$'
   check "an owner slug outside the four public repositories" \
     'zheref/[A-Za-z0-9_.-]+' \
     '^zheref/(hatsu|nen|bankai-handbooks|bankai-site)(\\.git)?\\.?$' \
@@ -191,13 +196,64 @@ taxonomy() {
   nen schema check --repo "$PWD" || fail=1
 }
 
+# ---- workflows: the release notifier's invariants, by name (zheref/bankai-handbooks#25) ----
+# .github/workflows/notify-site.yml holds this repository's only credential. Every
+# property its acceptance criteria rest on is checked here, each with its own
+# message, so dropping a guard or widening the token is a red CI job rather than
+# something only a reader would notice (QA-17, QA-18; Phinks P-B1, Nobunaga N1).
+# Shape-based, like the rest of this script: exact lines, no YAML parser.
+NOTIFY_WF=".github/workflows/notify-site.yml"
+NOTIFY_GUARD="    if: \${{ github.repository == 'zheref/bankai-handbooks' && github.event.release.draft == false && github.event.release.prerelease == false }}"
+NOTIFY_TARGET="repos/zheref/bankai-site/dispatches"
+workflows() {
+  local f="$NOTIFY_WF" got
+  wf_fail() { say error "workflows: $f: $1"; fail=1; }
+  if [ ! -f "$f" ]; then wf_fail "missing (the release notifier is required here)"; return; fi
+  # The trigger: `release: types: [published]` and nothing else under `on:`.
+  got=$(awk '/^on:[[:space:]]*$/ { inon = 1; next } /^[^[:space:]#]/ { inon = 0 } inon && !/^[[:space:]]*(#|$)/' "$f")
+  [ "$got" = "$(printf '  release:\n    types: [published]')" ] || wf_fail "the trigger must be exactly release: types: [published]"
+  # No GITHUB_TOKEN permission, at workflow or job level.
+  [ "$(grep -c '^permissions:' "$f")" = 1 ] && grep -qx 'permissions: {}' "$f" || wf_fail "the workflow must declare permissions: {} and nothing wider"
+  grep -qE '^[[:space:]]+permissions:' "$f" && wf_fail "no job or step may declare permissions"
+  # One job, `notify`.
+  got=$(awk '/^jobs:[[:space:]]*$/ { injobs = 1; next } /^[^[:space:]#]/ { injobs = 0 } injobs && /^  [A-Za-z0-9_-]+:/ { sub(/:.*/, ""); sub(/^  /, ""); print }' "$f")
+  [ "$got" = "notify" ] || wf_fail "the workflow must have exactly one job, notify"
+  # The wake condition: repository, not draft, not prerelease -- exactly.
+  { [ "$(grep -cE '^[[:space:]]+if:' "$f")" = 2 ] && grep -qxF "$NOTIFY_GUARD" "$f"; } \
+    || wf_fail "the notify job's if: must be exactly the release guard (repository, not draft, not prerelease) and only the reporter step may carry another"
+  grep -qE 'continue-on-error' "$f" && wf_fail "no job or step may declare continue-on-error"
+  # Every action pinned to a full commit sha.
+  grep -E '^[[:space:]]*(- )?uses:' "$f" | grep -qvE 'uses: [A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+@[0-9a-f]{40}( #.*)?$' \
+    && wf_fail "every uses: must pin a full 40-character commit sha"
+  # The token: owner zheref, the site repository alone, contents write alone, revoked.
+  [ "$(grep -cE '^[[:space:]]+owner:' "$f")" = 1 ] && grep -qx '          owner: zheref' "$f" || wf_fail "the mint step's owner must be exactly zheref"
+  [ "$(grep -cE '^[[:space:]]+repositories:' "$f")" = 1 ] && grep -qx '          repositories: bankai-site' "$f" || wf_fail "the mint step's repositories must be exactly bankai-site"
+  { [ "$(grep -cE '^[[:space:]]+permission-[a-z-]+:' "$f")" = 1 ] && grep -qx '          permission-contents: write' "$f"; } \
+    || wf_fail "the mint step must ask for permission-contents: write and nothing else"
+  grep -q 'skip-token-revoke' "$f" && wf_fail "the token must be revoked at job end (no skip-token-revoke)"
+  # One send, to the site.
+  [ "$(grep -oE '\bgh[[:space:]]+api\b' "$f" | wc -l | tr -d ' ')" = 1 ] || wf_fail "the workflow must make exactly one gh api call"
+  got=$(grep -oE 'repos/[^[:space:]"'"'"']+/dispatches' "$f" | sort -u)
+  [ "$got" = "$NOTIFY_TARGET" ] || wf_fail "the dispatch target must be exactly $NOTIFY_TARGET"
+  # No expression in a run body: Actions substitutes it into the shell source.
+  got=$(awk '
+    function indent(s) { match(s, /^ */); return RLENGTH }
+    inrun && NF && indent($0) <= runind { inrun = 0 }
+    inrun && /\$\{\{/ { print NR; next }
+    /^[[:space:]]*(- )?run:[[:space:]]*[|>]/ { inrun = 1; runind = indent($0); next }
+    /^[[:space:]]*(- )?run:[[:space:]]*[^|>[:space:]]/ && /\$\{\{/ { print NR }
+  ' "$f")
+  [ -z "$got" ] || wf_fail "a run: body carries a \${{ }} expression (line $got); pass the value through env:"
+}
+
 run() { # the selected checks over the committable set; returns the exit code
   load_files
   case "$what" in
-    all) redaction; links; taxonomy ;;
+    all) redaction; links; taxonomy; workflows ;;
     redaction) redaction ;;
     links) links ;;
     taxonomy) taxonomy ;;
+    workflows) workflows ;;
     *) usage ;;
   esac
   if [ "$fail" -ne 0 ]; then return 1; fi
@@ -246,7 +302,13 @@ self_test() {
   d=$(mk bank);   printf '%s\n' "bankai-""sessionx" > "$d/a.md";             expect "a bankai-<x> slug outside the admitted set is refused" 1 "$d" redaction
   d=$(mk bankok); printf '%s %s\n' "bankai-""handbooks" "bankai-""session" > "$d/a.md"; expect "the admitted bankai slugs pass" 0 "$d" redaction
   d=$(mk site);   printf '%s %s %s\n' "zheref""/""bankai-""site" "bankai-""site" "https://github.com""/zheref""/""bankai-""site" > "$d/a.md"; expect "the public Bankai site passes by name" 0 "$d" redaction
-  d=$(mk sitex);  printf '%s %s\n' "zheref""/""bankai-""sites" "bankai-""site-private" > "$d/a.md"; expect "the Bankai site's name with a longer tail is refused" 1 "$d" redaction
+  d=$(mk sitex);  printf '%s\n' "zheref""/""bankai-""sites" > "$d/a.md";            expect "the Bankai site's owner slug with a longer tail is refused" 1 "$d" redaction
+  d=$(mk sitey);  printf '%s\n' "bankai-""site-private" > "$d/a.md";              expect "the bare Bankai site name with a longer tail is refused" 1 "$d" redaction
+  d=$(mk sitedot); printf '%s\n' "bankai-""site.private" > "$d/a.md";            expect "the bare Bankai site name with a dotted tail is refused" 1 "$d" redaction
+  d=$(mk hbdot);  printf '%s\n' "bankai-""handbooks.private" > "$d/a.md";         expect "an admitted bankai name with a dotted tail is refused" 1 "$d" redaction
+  d=$(mk sitefs); printf 'read %s.\n' "bankai-""site" > "$d/a.md";                expect "a bankai name ending a sentence passes" 0 "$d" redaction
+  d=$(mk siteurl); printf '%s\n' "https://github.com""/someone""/""bankai-""site" > "$d/a.md"; expect "the Bankai site URL under another owner is refused" 1 "$d" redaction
+  d=$(mk sitebare); printf '%s\n' "someone""/""bankai-""site" > "$d/a.md";        expect "a prose other-owner/bankai-site passes, as the other public names do" 0 "$d" redaction
   d=$(mk gh);     printf '%s\n' "https://github.com""/acme/other" > "$d/a.md"; expect "a github.com link outside the four repos is refused" 1 "$d" redaction
   d=$(mk ghfx);   printf '%s and %s\n' "https://github.com""/acme/widget.git" "https://github.com""/zheref/hatsu#1" > "$d/a.md"; expect "the publisher fixture and a public issue link pass" 0 "$d" redaction
   d=$(mk ghpfx);  printf '%s\n' "https://github.com""/zheref""/hatsu-private" > "$d/a.md"; expect "a public prefix with more slug characters is refused" 1 "$d" redaction
@@ -276,6 +338,34 @@ self_test() {
   fi
   d=$(mk nonen);  ( cd "$d" && PATH=/usr/bin:/bin bash scripts/canon_check.sh taxonomy >/dev/null 2>&1 ); got=$?; total=$((total+1)); if [ "$got" = 2 ]; then pass=$((pass+1)); echo "  ok    taxonomy with nen absent exits 2 (exit 2)"; else echo "  FAIL  taxonomy with nen absent: wanted 2, got $got"; fi
   d=$(mk nonen2); printf '%s\n' "$priv" > "$d/a.md"; ( cd "$d" && PATH=/usr/bin:/bin bash scripts/canon_check.sh all >/dev/null 2>&1 ); got=$?; total=$((total+1)); if [ "$got" = 1 ]; then pass=$((pass+1)); echo "  ok    all with a finding and nen absent exits 1, the finding outranking the tool (exit 1)"; else echo "  FAIL  all with a finding and nen absent: wanted 1, got $got"; fi
+  # workflows: the release notifier, the real file copied in, each invariant broken once.
+  local wf_src; wf_src="$(cd "$(dirname "$me")/.." && pwd)/.github/workflows/notify-site.yml"
+  mkwf() { # name, perl -0pe expression -> a repo carrying the edited workflow
+    local d; d=$(mk "$1"); mkdir -p "$d/.github/workflows"
+    perl -0pe "$2" "$wf_src" > "$d/.github/workflows/notify-site.yml"; git -C "$d" add -A >/dev/null; printf '%s' "$d"
+  }
+  d=$(mkwf wfok 's/^//');                                                                   expect "the release notifier as committed passes" 0 "$d" workflows
+  d=$(mk wfnone);                                                                            expect "a missing release notifier is refused" 1 "$d" workflows
+  d=$(mkwf wftype 's/types: \[published\]/types: [published, released]/');                   expect "a second release type is refused" 1 "$d" workflows
+  d=$(mkwf wfevent 's/^on:\n/on:\n  workflow_dispatch:\n/m');                                 expect "a second event is refused" 1 "$d" workflows
+  d=$(mkwf wfperm 's/^permissions: \{\}$/permissions:\n  contents: write/m');                 expect "a workflow permission is refused" 1 "$d" workflows
+  d=$(mkwf wfjperm 's/^(    timeout-minutes: 5\n)/$1    permissions:\n      contents: read\n/m'); expect "a job permission is refused" 1 "$d" workflows
+  d=$(mkwf wfjob 's/^jobs:\n/jobs:\n  extra:\n    runs-on: ubuntu-latest\n/m');               expect "a second job is refused" 1 "$d" workflows
+  d=$(mkwf wfdraft 's/ && github\.event\.release\.draft == false//');                         expect "a dropped draft guard is refused" 1 "$d" workflows
+  d=$(mkwf wfpre 's/ && github\.event\.release\.prerelease == false//');                      expect "a dropped prerelease guard is refused" 1 "$d" workflows
+  d=$(mkwf wfrepo "s/github\.repository == 'zheref\/bankai-handbooks' && //");               expect "a dropped repository guard is refused" 1 "$d" workflows
+  d=$(mkwf wftrue 's/\$\{\{ (github\.repository[^}]*) \}\}/\$\{\{ ($1) || true }}/');          expect "a guard widened with || true is refused" 1 "$d" workflows
+  d=$(mkwf wfstepif 's/(      - name: Send source-released to zheref\/bankai-site\n)/$1        if: \$\{\{ always() }}\n/'); expect "an if: on the send step is refused" 1 "$d" workflows
+  d=$(mkwf wfcoe 's/^(    timeout-minutes: 5\n)/$1    continue-on-error: true\n/m');            expect "continue-on-error is refused" 1 "$d" workflows
+  d=$(mkwf wfpin 's/\@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc/\@v3/');                        expect "a floating action is refused" 1 "$d" workflows
+  d=$(mkwf wfowner 's#owner: zheref#owner: someone-else#');                                  expect "another owner is refused" 1 "$d" workflows
+  d=$(mkwf wfrepos 's/repositories: bankai-site/repositories: bankai-site,bankai-handbooks/'); expect "a token for another repository too is refused" 1 "$d" workflows
+  d=$(mkwf wfnorepo 's/^          repositories: bankai-site\n//m');                            expect "a token for every repository is refused" 1 "$d" workflows
+  d=$(mkwf wfwide 's/(permission-contents: write\n)/$1          permission-administration: write\n/'); expect "a wider token permission is refused" 1 "$d" workflows
+  d=$(mkwf wfrevoke 's/(permission-contents: write\n)/$1          skip-token-revoke: true\n/'); expect "a token that is never revoked is refused" 1 "$d" workflows
+  d=$(mkwf wftarget 's/repos\/zheref\/bankai-site\/dispatches --input/repos\/zheref\/hatsu\/dispatches --input/'); expect "another dispatch target is refused" 1 "$d" workflows
+  d=$(mkwf wftwice "s/(          printf 'Sent source-released)/          printf '%s' \"\\\$payload\" | gh api --method POST repos\/zheref\/bankai-site\/dispatches --input -\n\$1/"); expect "a second send is refused" 1 "$d" workflows
+  d=$(mkwf wfexpr 's/--arg tag "\$RELEASE_TAG"/--arg tag "\$\{\{ github.event.release.tag_name }}"/'); expect "an expression in a run body is refused" 1 "$d" workflows
   d=$(mk usage);  expect "an unknown argument is usage" 2 "$d" bogus
   ( cd "$d" && bash scripts/canon_check.sh redaction extra >/dev/null 2>&1 ); got=$?; total=$((total+1)); if [ "$got" = 2 ]; then pass=$((pass+1)); echo "  ok    a second argument is usage (exit 2)"; else echo "  FAIL  a second argument: wanted 2, got $got"; fi
 
