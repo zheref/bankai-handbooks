@@ -58,12 +58,12 @@ per-surface mirror rendered from a **tag** of this repository by Hatsu/Nen, with
   5. re-run the last red `notify-site` run, or publish the next release, and confirm one
      `repository_dispatch` run of the site's sources refresh.
 
-  **This is the first credential this repository has ever held.** A repository secret is readable
-  by any workflow run here, including one added on any pushed branch, and this key mints
-  `contents: write` tokens on `zheref/bankai-site`, whose default branch is unprotected and deploys
-  on push: a leaked key is a direct site deploy that skips the maintainer's merge. A GitHub
-  Environment restricted to release tags for the two secrets, and a ruleset on the site's default
-  branch with no bypass for the App, would close that; both are open questions on BH-PR-#32.
+  **This is the first credential this repository has ever held.** This workflow gives the
+  repository a credential that can write to the site repository's contents. Anyone who can run a
+  workflow with that secret can write there, and a repository secret is readable by any workflow
+  run here, not only by this release workflow. Hardening options are put to the maintainer on
+  BH-PR-#32: keep the two secrets in a GitHub Environment restricted to release tags, and protect
+  the receiving repository's default branch against direct writes by the App.
 - This repository is public by design and **names no private repository** —
   [`docs/PUBLIC-REDACTION.md`](docs/PUBLIC-REDACTION.md).
 - Where everything came from, what was renamed, reconciled and left behind:
