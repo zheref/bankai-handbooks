@@ -42,6 +42,14 @@ per-surface mirror rendered from a **tag** of this repository by Hatsu/Nen, with
   `hatsu:build`, `aka`, `mukai` and `en` drive a PR here to its G4 merge prompt.
 - Rule ids are append-only and stable; `handbooks/VERSION` bumps with every change to the canon a
   consumer mirrors (`AGENTS.md` § 2 rule 3) — a machinery-only change leaves it where it is.
+- Publishing a release here (never a draft or a prerelease) notifies the public Bankai site:
+  [`.github/workflows/notify-site.yml`](.github/workflows/notify-site.yml) sends one
+  `source-released` dispatch to `zheref/bankai-site`, whose sources refresh then starts at once
+  instead of at its next poll. It needs, from the maintainer (ruling R-2026-11-17-03): the Jiraiya
+  GitHub App (Contents read and write only, installed on `zheref/bankai-site` only), this
+  repository's secrets `JIRAIYA_APP_ID` and `JIRAIYA_APP_PRIVATE_KEY`, and the site's variable
+  `SOURCE_RELEASE_ACTOR` set to the App's `<app-slug>[bot]` login. Until then a published release
+  fails that run, saying the site was not notified; the release itself is never touched.
 - This repository is public by design and **names no private repository** —
   [`docs/PUBLIC-REDACTION.md`](docs/PUBLIC-REDACTION.md).
 - Where everything came from, what was renamed, reconciled and left behind:
