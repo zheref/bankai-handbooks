@@ -108,18 +108,21 @@ redaction() {
   # `Bankai-Run:` (trailer keys), `Bankai-owned` (prose) and `BANKAI-AGENTS-ROSTER` (a
   # document title) are system names the policy keeps (docs/PUBLIC-REDACTION.md,
   # "What is deliberately not redacted").
+  # The public repositories are zheref/hatsu, zheref/nen, this one, and the public
+  # Bankai site, zheref/bankai-site, admitted by name for the release notifier
+  # (.github/workflows/notify-site.yml, zheref/bankai-handbooks#25), nothing wider.
   check "a bankai-<x> slug that is not this repo, a stack id or a skill name" \
     '\bbankai-[a-z0-9_-]+' \
-    '^bankai-(handbooks|machinery|quality|mode|rule|session)$'
-  check "an owner slug outside the three public repositories" \
+    '^bankai-(handbooks|machinery|quality|mode|rule|session|site)$'
+  check "an owner slug outside the four public repositories" \
     'zheref/[A-Za-z0-9_.-]+' \
-    '^zheref/(hatsu|nen|bankai-handbooks)(\\.git)?\\.?$' \
+    '^zheref/(hatsu|nen|bankai-handbooks|bankai-site)(\\.git)?\\.?$' \
     -i
   # The detector requires an ASCII alphanumeric after the slash, so an ELIDED url
   # (github.com/<ellipsis>) used in prose examples is never a match to begin with.
-  check "a github.com link outside the three public repos (the one admitted fixture is the publisher's fictional acme widget)" \
+  check "a github.com link outside the four public repos (the one admitted fixture is the publisher's fictional acme widget)" \
     'github\.com/[A-Za-z0-9][A-Za-z0-9_.-]*(/[A-Za-z0-9_.-]+)?' \
-    '^github\\.com/(zheref/(hatsu|nen|bankai-handbooks)(\\.git)?\\.?|acme/widget\\.git)$' \
+    '^github\\.com/(zheref/(hatsu|nen|bankai-handbooks|bankai-site)(\\.git)?\\.?|acme/widget\\.git)$' \
     -i
   # A URL is admitted on its owner/repo alone, so a path that walks back out of an
   # admitted repository (`/..`) is refused outright: it resolves somewhere else.
@@ -242,6 +245,8 @@ self_test() {
   d=$(mk dot);    printf '%s\n' "zheref""/nen." > "$d/a.md";                  expect "an admitted slug before a full stop is admitted" 0 "$d" redaction
   d=$(mk bank);   printf '%s\n' "bankai-""sessionx" > "$d/a.md";             expect "a bankai-<x> slug outside the admitted set is refused" 1 "$d" redaction
   d=$(mk bankok); printf '%s %s\n' "bankai-""handbooks" "bankai-""session" > "$d/a.md"; expect "the admitted bankai slugs pass" 0 "$d" redaction
+  d=$(mk site);   printf '%s %s %s\n' "zheref""/""bankai-""site" "bankai-""site" "https://github.com""/zheref""/""bankai-""site" > "$d/a.md"; expect "the public Bankai site passes by name" 0 "$d" redaction
+  d=$(mk sitex);  printf '%s %s\n' "zheref""/""bankai-""sites" "bankai-""site-private" > "$d/a.md"; expect "the Bankai site's name with a longer tail is refused" 1 "$d" redaction
   d=$(mk gh);     printf '%s\n' "https://github.com""/acme/other" > "$d/a.md"; expect "a github.com link outside the three repos is refused" 1 "$d" redaction
   d=$(mk ghfx);   printf '%s and %s\n' "https://github.com""/acme/widget.git" "https://github.com""/zheref/hatsu#1" > "$d/a.md"; expect "the publisher fixture and a public issue link pass" 0 "$d" redaction
   d=$(mk ghpfx);  printf '%s\n' "https://github.com""/zheref""/hatsu-private" > "$d/a.md"; expect "a public prefix with more slug characters is refused" 1 "$d" redaction
