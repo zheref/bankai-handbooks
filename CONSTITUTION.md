@@ -38,8 +38,10 @@
 >   2026-11-30 on BH-PR-#31. The source names a bot login, label names, a guard's source path and
 >   function name, agent file paths, workflow file names, a branch shape, a declared prefix list,
 >   who owns the repository and how far its reviewer Apps are provisioned. None of them is carried
->   here: each is replaced by a description of the role it plays ("Pain's App", "the CI plane's
->   epic label", "the CI plane's delivery-scope guard", "Sasuke's reviewer workflow").
+>   here: each is replaced by a description of the role it plays ("the CI plane's epic label", "the
+>   CI plane's delivery-scope guard", "Sasuke's and Kakuzu's reviewer workflows", "Pain's own issue
+>   branch"). One detail of the same kind that the ruling's list does not name is treated the same
+>   way: which of the CI plane's reviewers declare the gate's holistic-pass flag.
 > - **What it describes is the Akatsuki CI plane's repository, never this one**: each "here" value,
 >   the reviewer names, "this repository", and the agent definitions, reviewer workflows and guard
 >   it speaks of. The readiness gate itself reads the three facts from the `delivery` block of the
@@ -2419,8 +2421,9 @@ Reviewers (Sasuke, Tenma, the design reviewer) and every agent may cite these ru
   the repository declares for delivery — `nen/gates.json` → `delivery.head_ref_prefixes`, which
   lists `integration/` and the surface and model-name prefixes the branch scheme
   `{model}/{persona}/{descriptor}` (`nen/workflow.json` → `branch.template`) cuts heads from (the
-  CI plane's repository declares its own list of them, which is not carried here); **(2)** its
-  author is a declared delivery author —
+  CI plane's repository declares its own list of them, which is not carried here, and not every
+  surface or model-name prefix is on it);
+  **(2)** its author is a declared delivery author —
   `delivery.author_pattern`, here the maintainer or Pain's App; and
   **(3)** its base is the default branch. With this repository's declared lists, the identity
   therefore covers every pull request the maintainer's account or Pain's App opens into the default
@@ -2466,8 +2469,8 @@ Reviewers (Sasuke, Tenma, the design reviewer) and every agent may cite these ru
   which says so too). Pain's own branches take a prefix of their own
   (Pain's agent definition says so), a prefix the list does not carry. What the identity changes for it is
   the readiness gate's reading alone: `nen pr ready` (`CON-32`) reads the round of a
-  reviewer that declares `delivery_holistic_pass` in `nen/gates.json` — `sasuke`, `hidan` and
-  `kakuzu` declare it; `konan`, `copilot` and `bugbot` do not — as that gate documentation
+  reviewer that declares `delivery_holistic_pass` in `nen/gates.json` — which of the CI plane's
+  reviewers declare it is that repository's own declaration — as that gate documentation
   describes, for that reviewer alone. That reading — a review at the current head, or else a
   prior holistic review with a definitive current-head review-check `SUCCESS` — is the one-pass
   rule's gate half, so on an agent's own delivery branch the readiness gate diverges from the
@@ -2499,8 +2502,8 @@ Reviewers (Sasuke, Tenma, the design reviewer) and every agent may cite these ru
   (the workflows' `cancel-in-progress` exempts an `integration/*` → default-branch PR). **The
   maintainer is read as the repository owner:** that reading depends on who owns the repository; on
   an organisation-owned one the owner is the organisation, no chore delivery matches, and such a PR
-  falls back to the ordinary review. What proves the predicate on the CI plane, and what has
-  exercised it there, is that repository's own record. **The rule's reach is the assembly
+  falls back to the ordinary review. The predicate is proven by its tests; whether a live delivery
+  PR has exercised it there is that repository's own record. **The rule's reach is the assembly
   delivery, and the reviewer workflows implement that reach on the head path:** the CI plane's
   delivery-scope guard names a delivery PR off an
   `integration/` head into the default branch, and the four workflows' `cancel-in-progress`
