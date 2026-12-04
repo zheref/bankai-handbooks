@@ -51,7 +51,8 @@ and stay as they are; its preamble says so. In the handbooks the same numbers ar
   They name systems, not repositories a reader could open.
 - **Persona names** (Sasuke, Tenma, Naruto, Yamamoto, Kisuke, Ichigo, Kurapika, …). They are the
   roster vocabulary the constitution and handbooks are written in.
-- **Public repositories** — `zheref/hatsu`, `zheref/nen`, and this repository.
+- **Public repositories** — `zheref/hatsu`, `zheref/nen`, this repository, and the public Bankai site
+  `zheref/bankai-site`, which `.github/workflows/notify-site.yml` notifies (zheref/bankai-handbooks#25).
 - **Version tags, dates, counts, thresholds** and every recorded verdict. Facts stay; names go.
 - **Ordinary example names** in code samples (`UserProfile`, `Now`, `Suggestions`, `Endeavor`,
   `ada@example.com`). They are illustrative vocabulary, not repository names, and some happen to be
@@ -61,7 +62,7 @@ and stay as they are; its preamble says so. In the handbooks the same numbers ar
 
 1. `scripts/canon_check.sh redaction` (the redaction half of `nen shu lint`; `.claude/rules/02-redaction.md`)
    prints `canon_check: redaction clean (N committable files)` and exits 0: any `bankai-<x>` other than `bankai-handbooks` / `bankai-machinery` / the admitted
-   skill and term names (`bankai-quality`, `bankai-mode`, plus the former skill name `bankai-rule` retained for dated changelog records after HR-394 renamed it to `hatsu:kido`) / the `.bankai-session` marker, any owner slug or GitHub URL other than the three
+   skill and term names (`bankai-quality`, `bankai-mode`, plus the former skill name `bankai-rule` retained for dated changelog records after HR-394 renamed it to `hatsu:kido`) / the `.bankai-session` marker / the notifier's environment name `bankai-site-notify` (a GitHub Environment, not a repository; the maintainer's ruling of 2026-12-04) / the public site's bare name `bankai-site` (which, like the other public names, passes in prose under any owner — only its github.com URL is held to `zheref`; after an admitted `bankai-` name, `.git`, a plain file extension (`.md`, `.json`, `.yml`, `.yaml`, `.sh`, `.txt`), and one full stop or an ellipsis pass, while any other dotted word after the name is refused as a slug), any `zheref/` owner slug or GitHub URL other than the four
    public repositories — the one admitted fixture being the fictional `acme` widget URL the rendered
    `scripts/release-publish.sh` carries in a comment (the `Acme` family below), that exact URL and
    nothing wider — and, by the manual grep, the product-family names kept in the maintainer's
