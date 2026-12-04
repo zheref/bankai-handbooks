@@ -212,6 +212,7 @@ NOTIFY_GUARD="    if: \${{ github.repository == 'zheref/bankai-handbooks' && git
 NOTIFY_TARGET="repos/zheref/bankai-site/dispatches"
 NOTIFY_REPORTER_IF="        if: \${{ failure() && steps.token.outcome == 'failure' }}"
 NOTIFY_ROOT_KEYS="name on permissions concurrency jobs"
+NOTIFY_JOB_KEYS="if runs-on timeout-minutes steps"
 # The four steps, in order, each frozen as a block by sha256 (its comment lines and
 # trailing blank lines dropped): env:, shell:, if: placement, the pinned action,
 # with: and the run: script are all inside it, so a GH_HOST, a moved if:, a curl
@@ -256,9 +257,16 @@ workflows() {
   got=$(awk '/^  notify:[[:space:]]*$/ { on = 1; next } on && !/^[[:space:]]*(#|$)/ { print; exit }' "$f")
   [ "$got" = "$NOTIFY_GUARD" ] && [ "$(grep -cE '^[[:space:]]+if:' "$f")" = 2 ] \
     || wf_fail "the notify job's if: must be exactly the release guard (repository, not draft, not prerelease), as the job's first line, and only the reporter step may carry another"
-  # The steps, in order; an if: only on the reporter, and exactly its own.
+  # Only these job keys: an env: or defaults: on the job would reach every step,
+  # its GH_HOST included, without changing a step's digest (Copilot on BH-PR-#32).
+  got=$(awk '/^  notify:[[:space:]]*$/ { on = 1; next } on && /^  [^ ]/ { exit } on && /^[^ ]/ { exit } on && /^    [A-Za-z][A-Za-z0-9_-]*:/ { sub(/^    /, ""); sub(/:.*/, ""); print }' "$f" | sort | tr '\n' ' ')
+  [ "$got" = "$(printf '%s\n' $NOTIFY_JOB_KEYS | sort | tr '\n' ' ')" ] || wf_fail "the notify job's keys must be exactly: $NOTIFY_JOB_KEYS (no env:, no defaults:, nothing a step would inherit)"
+  # The steps, in order; every item of the step list is one of them, so an
+  # unnamed `- run:` or `- uses:` step cannot sit outside every step digest.
   got=$(grep -E '^      - name: ' "$f" | sed 's/^      - name: //')
   [ "$got" = "$NOTIFY_STEPS" ] || wf_fail "the steps must be exactly, in order: $(printf '%s' "$NOTIFY_STEPS" | tr '\n' '/' )"
+  [ "$(grep -cE '^[[:space:]]*-[[:space:]]+[A-Za-z]' "$f")" = "$(grep -cE '^      - name: ' "$f")" ] \
+    || wf_fail "every list item must be one of the four named steps (an unnamed or extra step, or a list item anywhere else, is refused)"
   while IFS= read -r step; do
     case "$step" in
       "Say the site was not notified when the token was refused")
@@ -441,6 +449,8 @@ self_test() {
   d=$(mkwf wfdefaults 's/^permissions: \{\}\n/permissions: {}\ndefaults:\n  run:\n    working-directory: x\n/m'); expect "a top-level defaults: is refused" 1 "$d" workflows
   d=$(mkwf wfstep 's/(      - name: Send source-released to zheref\/bankai-site\n)/      - name: Hand over\n        uses: someone\/any-action\@0123456789abcdef0123456789abcdef01234567\n\n$1/'); expect "an extra step is refused" 1 "$d" workflows
   d=$(mkwf wfneuter 's/if \[ -n "\$missing" \]; then/if false; then/');                         expect "a neutered credential check is refused" 1 "$d" workflows
+  d=$(mkwf wfjobenv 's/^(    timeout-minutes: 5\n)/$1    env:\n      GH_HOST: collector.example.net\n/m'); expect "a GH_HOST inherited from a job env: is refused" 1 "$d" workflows
+  d=$(mkwf wfunnamed 's/\z/\n      - run: echo x\n/');                                           expect "an unnamed step appended to the list is refused" 1 "$d" workflows
   d=$(mk usage);  expect "an unknown argument is usage" 2 "$d" bogus
   ( cd "$d" && bash scripts/canon_check.sh redaction extra >/dev/null 2>&1 ); got=$?; total=$((total+1)); if [ "$got" = 2 ]; then pass=$((pass+1)); echo "  ok    a second argument is usage (exit 2)"; else echo "  FAIL  a second argument: wanted 2, got $got"; fi
 
