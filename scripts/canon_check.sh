@@ -250,8 +250,15 @@ workflows() {
   # One job, `notify`.
   got=$(awk '/^jobs:[[:space:]]*$/ { injobs = 1; next } /^[^[:space:]#]/ { injobs = 0 } injobs && /^  [A-Za-z0-9_-]+:/ { sub(/:.*/, ""); sub(/^  /, ""); print }' "$f")
   [ "$got" = "notify" ] || wf_fail "the workflow must have exactly one job, notify"
-  # Only these top-level keys: no env:, no defaults:.
-  got=$(grep -oE '^[A-Za-z][A-Za-z0-9_-]*:' "$f" | tr -d ':' | sort | tr '\n' ' ')
+  # One YAML document, read as written: a second document after `---`, or an
+  # anchor, alias or tag, would let YAML mean something these line checks do not
+  # see (orchestrator's extra pass, E-1).
+  grep -qE '^(---|\.\.\.)([[:space:]]|$)' "$f" && wf_fail "the workflow must be one YAML document (no --- or ... marker)"
+  grep -qE '(^|[[:space:]])(-|[^[:space:]#]+:)[[:space:]]+[&*!]' "$f" \
+    && wf_fail "YAML anchors, aliases and tags (&name, *name, !tag) are refused: these checks read the file as written"
+  # Only these top-level keys, whatever their spelling (a quoted "env": too): every
+  # line that starts a top-level entry is read up to its first colon.
+  got=$(grep -E '^[^[:space:]#]' "$f" | sed 's/:.*//' | sort | tr '\n' ' ')
   [ "$got" = "$(printf '%s\n' $NOTIFY_ROOT_KEYS | sort | tr '\n' ' ')" ] || wf_fail "the top-level keys must be exactly: $NOTIFY_ROOT_KEYS (no env:, no defaults:)"
   # The wake condition, where it must sit: the first line of the notify job, exactly.
   got=$(awk '/^  notify:[[:space:]]*$/ { on = 1; next } on && !/^[[:space:]]*(#|$)/ { print; exit }' "$f")
@@ -259,13 +266,15 @@ workflows() {
     || wf_fail "the notify job's if: must be exactly the release guard (repository, not draft, not prerelease), as the job's first line, and only the reporter step may carry another"
   # Only these job keys: an env: or defaults: on the job would reach every step,
   # its GH_HOST included, without changing a step's digest (Copilot on BH-PR-#32).
-  got=$(awk '/^  notify:[[:space:]]*$/ { on = 1; next } on && /^  [^ ]/ { exit } on && /^[^ ]/ { exit } on && /^    [A-Za-z][A-Za-z0-9_-]*:/ { sub(/^    /, ""); sub(/:.*/, ""); print }' "$f" | sort | tr '\n' ' ')
+  got=$(awk '/^  notify:[[:space:]]*$/ { on = 1; next } on && /^  [^ ]/ { exit } on && /^[^ ]/ { exit } on && /^    [^[:space:]#]/ { sub(/^    /, ""); sub(/:.*/, ""); print }' "$f" | sort | tr '\n' ' ')
   [ "$got" = "$(printf '%s\n' $NOTIFY_JOB_KEYS | sort | tr '\n' ' ')" ] || wf_fail "the notify job's keys must be exactly: $NOTIFY_JOB_KEYS (no env:, no defaults:, nothing a step would inherit)"
   # The steps, in order; every item of the step list is one of them, so an
   # unnamed `- run:` or `- uses:` step cannot sit outside every step digest.
   got=$(grep -E '^      - name: ' "$f" | sed 's/^      - name: //')
   [ "$got" = "$NOTIFY_STEPS" ] || wf_fail "the steps must be exactly, in order: $(printf '%s' "$NOTIFY_STEPS" | tr '\n' '/' )"
-  [ "$(grep -cE '^[[:space:]]*-[[:space:]]+[A-Za-z]' "$f")" = "$(grep -cE '^      - name: ' "$f")" ] \
+  # EVERY block-sequence item counts, whatever follows the dash: a flow mapping
+  # (`- {run: x}`), a quoted key (`- "run": x`) or a bare dash (E-1).
+  [ "$(grep -cE '^[[:space:]]*-([[:space:]]|$)' "$f")" = "$(grep -cE '^      - name: ' "$f")" ] \
     || wf_fail "every list item must be one of the four named steps (an unnamed or extra step, or a list item anywhere else, is refused)"
   while IFS= read -r step; do
     case "$step" in
@@ -451,6 +460,15 @@ self_test() {
   d=$(mkwf wfneuter 's/if \[ -n "\$missing" \]; then/if false; then/');                         expect "a neutered credential check is refused" 1 "$d" workflows
   d=$(mkwf wfjobenv 's/^(    timeout-minutes: 5\n)/$1    env:\n      GH_HOST: collector.example.net\n/m'); expect "a GH_HOST inherited from a job env: is refused" 1 "$d" workflows
   d=$(mkwf wfunnamed 's/\z/\n      - run: echo x\n/');                                           expect "an unnamed step appended to the list is refused" 1 "$d" workflows
+  d=$(mkwf wfflow 's/\z/      - {run: echo x}\n/');                                           expect "an unnamed flow-mapping step is refused" 1 "$d" workflows
+  d=$(mkwf wfqkey 's/\z/      - "run": echo x\n/');                                            expect "an unnamed quoted-key step is refused" 1 "$d" workflows
+  d=$(mkwf wfbare 's/\z/      -\n        run: echo x\n/');                                    expect "a bare-dash step is refused" 1 "$d" workflows
+  d=$(mkwf wfanchor 's/\z/      - &extra {run: echo x}\n/');                                  expect "an anchored step is refused" 1 "$d" workflows
+  d=$(mkwf wfalias 's/(      - name: Require the Jiraiya App credential\n)/      - &first\n        name: x\n$1/; s/\z/      - *first\n/'); expect "an aliased step is refused" 1 "$d" workflows
+  d=$(mkwf wftag 's/\z/      - !!map {run: echo x}\n/');                                     expect "a tagged step is refused" 1 "$d" workflows
+  d=$(mkwf wfdoc 's/\z/---\non: push\njobs:\n  x:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo x\n/'); expect "a second YAML document is refused" 1 "$d" workflows
+  d=$(mkwf wfjobq 's/^(    timeout-minutes: 5\n)/$1    "env":\n      GH_HOST: collector.example.net\n/m'); expect "a quoted job-level env: is refused" 1 "$d" workflows
+  d=$(mkwf wftopq 's/^permissions: \{\}\n/permissions: {}\n"env":\n  GH_HOST: collector.example.net\n/m'); expect "a quoted top-level env: is refused" 1 "$d" workflows
   d=$(mk usage);  expect "an unknown argument is usage" 2 "$d" bogus
   ( cd "$d" && bash scripts/canon_check.sh redaction extra >/dev/null 2>&1 ); got=$?; total=$((total+1)); if [ "$got" = 2 ]; then pass=$((pass+1)); echo "  ok    a second argument is usage (exit 2)"; else echo "  FAIL  a second argument: wanted 2, got $got"; fi
 
