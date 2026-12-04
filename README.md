@@ -48,7 +48,11 @@ per-surface mirror rendered from a **tag** of this repository by Hatsu/Nen, with
   instead of at its daily poll. It never sends for a draft or a prerelease, and a prerelease promoted
   later to a full release is not notified either (promotion fires `released`, not `published`; the
   site's daily poll picks it up). `scripts/canon_check.sh workflows`, a CI job of `canon.yml`, holds
-  its trigger, guard, token and target. The maintainer provisions it (ruling R-2026-11-17-03); until
+  its trigger, guard, token and target by name, each of its four steps by sha256
+  (`NOTIFY_STEP_SHA256`), and the whole file by sha256 (`NOTIFY_WF_SHA256`, the outer pin, which alone
+  holds comments, the workflow's name, the concurrency group, `runs-on` and the timeout). A
+  reviewed edit of the workflow updates the file digest, and the step digest of any step it
+  changes, in `scripts/canon_check.sh` in the same pull request. The maintainer provisions it (ruling R-2026-11-17-03); until
   then a published release fails that run, saying the site was not notified, and the release itself
   is never touched:
   1. create the Jiraiya GitHub App with Contents read and write only;

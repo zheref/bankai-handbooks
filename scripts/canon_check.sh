@@ -224,6 +224,17 @@ NOTIFY_STEPS="Require the Jiraiya App credential
 Mint a token for zheref/bankai-site only
 Send source-released to zheref/bankai-site
 Say the site was not notified when the token was refused"
+# THE OUTER PIN: the whole workflow file by sha256, checked last (as Hatsu's
+# validator pins RELEASE_WORKFLOW_SHA256). The named checks and the step digests
+# above it say WHICH property moved; this pin refuses every other edit, whatever
+# its spelling. It alone holds: comments; the workflow's name; the concurrency
+# group's text and cancel-in-progress; the runs-on value and the timeout's value;
+# and any YAML spelling these line checks do not read (Copilot on BH-PR-#32,
+# round 2: a quoted flow-style job). A reviewed edit of the workflow therefore
+# updates NOTIFY_WF_SHA256 here, and NOTIFY_STEP_SHA256 too when a step changed,
+# in the same pull request, which a human reviews: canon.yml runs the pull
+# request's own copy of this script.
+NOTIFY_WF_SHA256="3c651128be67561ad279a268c94a286045558c24f6255ffc05dbabc3c76bc89f"
 NOTIFY_STEP_SHA256="b2b7350f8063aa8e300dccf0d4fea23771bd485467302a43e185b6867f624329
 1ea633db62c1428c469627dea7a77a87b409df1b7696ff8bd18f59a33da47aa2
 71961a4e0ba69bbf2803fe47519e177b9a8dc7b17738321921c3614094ea6e38
@@ -250,6 +261,12 @@ workflows() {
   # One job, `notify`.
   got=$(awk '/^jobs:[[:space:]]*$/ { injobs = 1; next } /^[^[:space:]#]/ { injobs = 0 } injobs && /^  [A-Za-z0-9_-]+:/ { sub(/:.*/, ""); sub(/^  /, ""); print }' "$f")
   [ "$got" = "notify" ] || wf_fail "the workflow must have exactly one job, notify"
+  # Every jobs-level entry, whatever its spelling (a quoted key, a flow mapping, a
+  # key with an inline value, a merge key, a complex key): any line under `jobs:`
+  # indented less than a job's own keys must be exactly `  notify:`.
+  grep -qx 'jobs:' "$f" || wf_fail "the jobs: line must be exactly 'jobs:' (no inline value)"
+  got=$(awk '/^jobs:/ { on = 1; next } on && /^[^[:space:]#]/ { exit } on && !/^[[:space:]]*(#|$)/ { match($0, /^[ \t]*/); if (RLENGTH < 4) print }' "$f")
+  [ "$got" = "  notify:" ] || wf_fail "every entry under jobs: other than exactly '  notify:' is refused, whatever its spelling (quoted, flow, inline, <<:, ?)"
   # One YAML document, read as written: a second document after `---`, or an
   # anchor, alias or tag, would let YAML mean something these line checks do not
   # see (orchestrator's extra pass, E-1).
@@ -320,6 +337,9 @@ EOF
   done <<EOF
 $NOTIFY_STEPS
 EOF
+  # The outer pin, last: any edit the named checks did not catch.
+  have=$(sha256_of < "$f")
+  [ "$have" = "$NOTIFY_WF_SHA256" ] || wf_fail "the workflow file has changed from its reviewed form (sha256 $have); a reviewed edit updates NOTIFY_WF_SHA256 (and NOTIFY_STEP_SHA256 when a step changed) in scripts/canon_check.sh in the same pull request"
 }
 
 run() { # the selected checks over the committable set; returns the exit code
@@ -469,6 +489,13 @@ self_test() {
   d=$(mkwf wfdoc 's/\z/---\non: push\njobs:\n  x:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo x\n/'); expect "a second YAML document is refused" 1 "$d" workflows
   d=$(mkwf wfjobq 's/^(    timeout-minutes: 5\n)/$1    "env":\n      GH_HOST: collector.example.net\n/m'); expect "a quoted job-level env: is refused" 1 "$d" workflows
   d=$(mkwf wftopq 's/^permissions: \{\}\n/permissions: {}\n"env":\n  GH_HOST: collector.example.net\n/m'); expect "a quoted top-level env: is refused" 1 "$d" workflows
+  d=$(mkwf wfcopilotjob 's/\z/  "extra": {runs-on: ubuntu-latest, steps: [{run: "echo unexpected-job"}]}\n/'); expect "a quoted flow-style job under jobs: is refused" 1 "$d" workflows
+  d=$(mkwf wfmergejob 's/\z/  <<: {extra: {runs-on: ubuntu-latest}}\n/');                    expect "a merge key under jobs: is refused" 1 "$d" workflows
+  d=$(mkwf wfcomplexjob 's/\z/  ? extra\n  : {runs-on: ubuntu-latest}\n/');                   expect "a complex key under jobs: is refused" 1 "$d" workflows
+  d=$(mkwf wfjobsinline 's/^jobs:\n/jobs: # x\n/m');                                         expect "a jobs: line with anything after it is refused" 1 "$d" workflows
+  d=$(mkwf wfpincomment 's/# One run per release tag at a time; never cancel a dispatch half-sent\./# One run per release tag at a time./'); expect "a changed comment is refused by the outer pin" 1 "$d" workflows
+  d=$(mkwf wfpincancel 's/cancel-in-progress: false/cancel-in-progress: true/');           expect "cancel-in-progress true is refused by the outer pin" 1 "$d" workflows
+  d=$(mkwf wfpinrunner 's/runs-on: ubuntu-latest/runs-on: self-hosted/');                  expect "another runner is refused by the outer pin" 1 "$d" workflows
   d=$(mk usage);  expect "an unknown argument is usage" 2 "$d" bogus
   ( cd "$d" && bash scripts/canon_check.sh redaction extra >/dev/null 2>&1 ); got=$?; total=$((total+1)); if [ "$got" = 2 ]; then pass=$((pass+1)); echo "  ok    a second argument is usage (exit 2)"; else echo "  FAIL  a second argument: wanted 2, got $got"; fi
 
