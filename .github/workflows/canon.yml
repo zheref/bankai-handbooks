@@ -29,7 +29,7 @@ jobs:
     name: redaction
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: No private repository name, slug or linked object id
         run: bash scripts/canon_check.sh redaction
 
@@ -37,7 +37,7 @@ jobs:
     name: links
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Every relative markdown link resolves
         run: bash scripts/canon_check.sh links
 
@@ -45,7 +45,7 @@ jobs:
     name: taxonomy
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Read the trusted nen pin and digest
         # The contract is the single source of truth for the nen dependency
         # (nen/contract.json: authority). main's copy is read for both the pin and
@@ -123,6 +123,6 @@ jobs:
     name: self-test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Every guard has a negative test
         run: bash scripts/canon_check.sh --self-test
