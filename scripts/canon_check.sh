@@ -121,9 +121,11 @@ redaction() {
   # `<other-owner>/bankai-site` (no URL) is not refused; the owner slug and the
   # github.com URL pass only under zheref, so a URL under another owner is refused.
   # `rule` (`bankai-rule`) remains admitted solely for dated changelog records after HR-394 renamed it to `hatsu:kido`.
+  # `site-notify` (`bankai-site-notify`) is the name of the GitHub Environment the notifier's job names (the
+  # maintainer's ruling of 2026-12-04 on BH-PR-#32), not a repository; admitted as exactly that name.
   check "a bankai-<x> slug that is not this repo, a stack id or a skill/historical slug" \
     '\bbankai-[a-z0-9_.-]+' \
-    '^bankai-(handbooks|machinery|quality|mode|rule|session|site)(\\.(git|md|json|ya?ml|sh|txt))?(\\.|\\.\\.\\.)?$'
+    '^bankai-(handbooks|machinery|quality|mode|rule|session|site|site-notify)(\\.(git|md|json|ya?ml|sh|txt))?(\\.|\\.\\.\\.)?$'
   check "an owner slug outside the four public repositories" \
     'zheref/[A-Za-z0-9_.-]+' \
     '^zheref/(hatsu|nen|bankai-handbooks|bankai-site)(\\.git)?\\.?$' \
@@ -212,7 +214,13 @@ NOTIFY_GUARD="    if: \${{ github.repository == 'zheref/bankai-handbooks' && git
 NOTIFY_TARGET="repos/zheref/bankai-site/dispatches"
 NOTIFY_REPORTER_IF="        if: \${{ failure() && steps.token.outcome == 'failure' }}"
 NOTIFY_ROOT_KEYS="name on permissions concurrency jobs"
-NOTIFY_JOB_KEYS="if runs-on timeout-minutes steps"
+NOTIFY_JOB_KEYS="if runs-on environment timeout-minutes steps"
+# The environment the job names (the maintainer's ruling of 2026-12-04 on
+# BH-PR-#32): its two secrets live there, never among the repository secrets.
+# The line is held exactly as written: one plain line, not quoted, tagged,
+# anchored, an expression or the mapping form. The maintainer's restriction of
+# that environment to v* tags is a repository setting that no file can check.
+NOTIFY_ENV_LINE="    environment: bankai-site-notify"
 # The four steps, in order, each frozen as a block by sha256 (its comment lines and
 # trailing blank lines dropped): env:, shell:, if: placement, the pinned action,
 # with: and the run: script are all inside it, so a GH_HOST, a moved if:, a curl
@@ -234,8 +242,8 @@ Say the site was not notified when the token was refused"
 # updates NOTIFY_WF_SHA256 here, and NOTIFY_STEP_SHA256 too when a step changed,
 # in the same pull request, which a human reviews: canon.yml runs the pull
 # request's own copy of this script.
-NOTIFY_WF_SHA256="3c651128be67561ad279a268c94a286045558c24f6255ffc05dbabc3c76bc89f"
-NOTIFY_STEP_SHA256="b2b7350f8063aa8e300dccf0d4fea23771bd485467302a43e185b6867f624329
+NOTIFY_WF_SHA256="9393a70aaa69d8c289c9d99f4906042d01d4f08e5012f3675477b528fd6f178e"
+NOTIFY_STEP_SHA256="e35f1abb47542b2c8280e9e37ecf206fbaa25832c82bfd0bb455281eee59a233
 1ea633db62c1428c469627dea7a77a87b409df1b7696ff8bd18f59a33da47aa2
 71961a4e0ba69bbf2803fe47519e177b9a8dc7b17738321921c3614094ea6e38
 17dcd88fa31d3073313a35c008e7c225a33186950b8d8d8a29909422feea5c19"
@@ -285,6 +293,9 @@ workflows() {
   # its GH_HOST included, without changing a step's digest (Copilot on BH-PR-#32).
   got=$(awk '/^  notify:[[:space:]]*$/ { on = 1; next } on && /^  [^ ]/ { exit } on && /^[^ ]/ { exit } on && /^    [^[:space:]#]/ { sub(/^    /, ""); sub(/:.*/, ""); print }' "$f" | sort | tr '\n' ' ')
   [ "$got" = "$(printf '%s\n' $NOTIFY_JOB_KEYS | sort | tr '\n' ' ')" ] || wf_fail "the notify job's keys must be exactly: $NOTIFY_JOB_KEYS (no env:, no defaults:, nothing a step would inherit)"
+  # The environment line, exactly as written, and only one of it.
+  got=$(grep -E "^[[:space:]]*[\"']?environment[\"']?[[:space:]]*:" "$f")
+  [ "$got" = "$NOTIFY_ENV_LINE" ] || wf_fail "the notify job's environment must be exactly the one line '$NOTIFY_ENV_LINE' as written (not absent, another name, an expression, quoted, tagged, anchored or the mapping form)"
   # The steps, in order; every item of the step list is one of them, so an
   # unnamed `- run:` or `- uses:` step cannot sit outside every step digest.
   got=$(grep -E '^      - name: ' "$f" | sed 's/^      - name: //')
@@ -385,6 +396,14 @@ self_test() {
     if [ "$got" = "$want" ]; then pass=$((pass + 1)); printf '  ok    %s (exit %s)\n' "$label" "$got"
     else printf '  FAIL  %s: wanted exit %s, got %s\n' "$label" "$want" "$got"; fi
   }
+  expect_msg() { # label, want-exit, pattern the output must contain, repo, args...
+    local label="$1" want="$2" pat="$3" d="$4"; shift 4
+    local got out
+    out=$( cd "$d" && bash scripts/canon_check.sh "$@" 2>&1 ); got=$?
+    total=$((total + 1))
+    if [ "$got" = "$want" ] && printf '%s\n' "$out" | grep -qF -- "$pat"; then pass=$((pass + 1)); printf '  ok    %s (exit %s, named)\n' "$label" "$got"
+    else printf '  FAIL  %s: wanted exit %s naming "%s", got %s\n' "$label" "$want" "$pat" "$got"; fi
+  }
   # The private shapes below are placeholders, never a real name
   # (docs/PUBLIC-REDACTION.md), and every probe is spelled as two adjacent
   # string literals so this script's own text never carries the shape it hunts.
@@ -410,6 +429,8 @@ self_test() {
   d=$(mk fname);  printf '%s %s\n' "bankai-""handbooks.md" ".bankai-""session.json" > "$d/a.md";      expect "a file name or dotfile after an admitted name passes" 0 "$d" redaction
   d=$(mk ellip);  printf 'see %s\n' "bankai-""handbooks..." > "$d/a.md";                           expect "an ellipsis after an admitted name passes" 0 "$d" redaction
   d=$(mk siteword); printf '%s\n' "bankai-""site.example" > "$d/a.md";                          expect "an admitted name with another dotted word is refused" 1 "$d" redaction
+  d=$(mk envname); printf 'environment %s\n' "bankai-""site-notify" > "$d/a.md";            expect "the notifier's environment name passes" 0 "$d" redaction
+  d=$(mk envtail); printf '%s\n' "bankai-""site-notifyx" > "$d/a.md";                    expect "the environment name with a longer tail is refused" 1 "$d" redaction
   d=$(mk gh);     printf '%s\n' "https://github.com""/acme/other" > "$d/a.md"; expect "a github.com link outside the four repos is refused" 1 "$d" redaction
   d=$(mk ghfx);   printf '%s and %s\n' "https://github.com""/acme/widget.git" "https://github.com""/zheref/hatsu#1" > "$d/a.md"; expect "the publisher fixture and a public issue link pass" 0 "$d" redaction
   d=$(mk ghpfx);  printf '%s\n' "https://github.com""/zheref""/hatsu-private" > "$d/a.md"; expect "a public prefix with more slug characters is refused" 1 "$d" redaction
@@ -489,6 +510,18 @@ self_test() {
   d=$(mkwf wfdoc 's/\z/---\non: push\njobs:\n  x:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo x\n/'); expect "a second YAML document is refused" 1 "$d" workflows
   d=$(mkwf wfjobq 's/^(    timeout-minutes: 5\n)/$1    "env":\n      GH_HOST: collector.example.net\n/m'); expect "a quoted job-level env: is refused" 1 "$d" workflows
   d=$(mkwf wftopq 's/^permissions: \{\}\n/permissions: {}\n"env":\n  GH_HOST: collector.example.net\n/m'); expect "a quoted top-level env: is refused" 1 "$d" workflows
+  # The environment (2026-12-04 ruling): each case must be refused BY THE NAMED
+  # message, since the outer pin would refuse any of them on its own.
+  envmsg="the notify job's environment must be exactly the one line"
+  d=$(mkwf wfenvnone 's/^    environment: bankai-site-notify\n//m');                         expect_msg "a dropped environment is refused" 1 "$envmsg" "$d" workflows
+  d=$(mkwf wfenvname 's/^    environment: bankai-site-notify$/    environment: production/m'); expect_msg "another environment name is refused" 1 "$envmsg" "$d" workflows
+  d=$(mkwf wfenvexpr 's/^    environment: bankai-site-notify$/    environment: \$\{\{ github.event.release.tag_name }}/m'); expect_msg "an environment chosen by the event is refused" 1 "$envmsg" "$d" workflows
+  d=$(mkwf wfenvquote 's/^    environment: bankai-site-notify$/    environment: "bankai-site-notify"/m'); expect_msg "a quoted environment is refused" 1 "$envmsg" "$d" workflows
+  d=$(mkwf wfenvtag 's/^    environment: bankai-site-notify$/    environment: !env bankai-site-notify/m'); expect_msg "an environment under a custom tag is refused" 1 "$envmsg" "$d" workflows
+  d=$(mkwf wfenvanchor 's/^    environment: bankai-site-notify$/    environment: &e bankai-site-notify/m'); expect_msg "an anchored environment is refused" 1 "$envmsg" "$d" workflows
+  d=$(mkwf wfenvmap 's/^    environment: bankai-site-notify$/    environment:\n      name: bankai-site-notify\n      url: https:\/\/example.invalid/m'); expect_msg "the mapping form of environment is refused" 1 "$envmsg" "$d" workflows
+  d=$(mkwf wfenvtwice 's/^(    environment: bankai-site-notify\n)/$1$1/m');                  expect_msg "a second environment line is refused" 1 "$envmsg" "$d" workflows
+  d=$(mkwf wfjobenvkeys 's/^(    environment: bankai-site-notify\n)/$1    env:\n      GH_HOST: collector.example.net\n/m'); expect_msg "a job-level env: is refused with the new key list" 1 "keys must be exactly: if runs-on environment timeout-minutes steps" "$d" workflows
   d=$(mkwf wfcopilotjob 's/\z/  "extra": {runs-on: ubuntu-latest, steps: [{run: "echo unexpected-job"}]}\n/'); expect "a quoted flow-style job under jobs: is refused" 1 "$d" workflows
   d=$(mkwf wfmergejob 's/\z/  <<: {extra: {runs-on: ubuntu-latest}}\n/');                    expect "a merge key under jobs: is refused" 1 "$d" workflows
   d=$(mkwf wfcomplexjob 's/\z/  ? extra\n  : {runs-on: ubuntu-latest}\n/');                   expect "a complex key under jobs: is refused" 1 "$d" workflows
