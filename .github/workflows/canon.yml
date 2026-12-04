@@ -126,7 +126,7 @@ jobs:
     name: workflows
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: The release notifier keeps its trigger, guard, token and target
         run: bash scripts/canon_check.sh workflows
 
