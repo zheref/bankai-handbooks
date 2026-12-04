@@ -48,11 +48,13 @@ per-surface mirror rendered from a **tag** of this repository by Hatsu/Nen, with
   instead of at its daily poll. It never sends for a draft or a prerelease, and a prerelease promoted
   later to a full release is not notified either (promotion fires `released`, not `published`; the
   site's daily poll picks it up). `scripts/canon_check.sh workflows`, a CI job of `canon.yml`, holds
-  its trigger, guard, environment, token and target by name, each of its four steps by sha256
-  (`NOTIFY_STEP_SHA256`), and the whole file by sha256 (`NOTIFY_WF_SHA256`, the outer pin, which alone
+  its trigger, guard, environment, token and target by name; refuses any byte outside printable
+  ASCII, tab and LF (so no CR or NEL line break can hide a key from the line checks); freezes the
+  job header (`NOTIFY_JOB_HEADER_SHA256`) and each of its four steps (`NOTIFY_STEP_SHA256`) by
+  sha256; and pins the whole file by sha256 (`NOTIFY_WF_SHA256`, the outer pin, which alone
   holds comments, the workflow's name, the concurrency group, `runs-on` and the timeout). A
-  reviewed edit of the workflow updates the file digest, and the step digest of any step it
-  changes, in `scripts/canon_check.sh` in the same pull request.
+  reviewed edit of the workflow updates the file digest, and the header or step digest of any
+  block it changes, in `scripts/canon_check.sh` in the same pull request.
 
   **Where the credential lives (the maintainer's ruling of 2026-12-04 on BH-PR-#32).** The two
   secrets live in this repository's GitHub Environment `bankai-site-notify`, which the maintainer

@@ -1,4 +1,4 @@
-# notify-site — tell the Bankai site that a release was published here, so its
+# notify-site -- tell the Bankai site that a release was published here, so its
 # sources refresh starts now instead of at its next poll
 # (zheref/bankai-handbooks#25). This is machinery, not canon: it changes no rule
 # and nothing a consumer mirrors.

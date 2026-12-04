@@ -122,7 +122,7 @@ redaction() {
   # github.com URL pass only under zheref, so a URL under another owner is refused.
   # `rule` (`bankai-rule`) remains admitted solely for dated changelog records after HR-394 renamed it to `hatsu:kido`.
   # `site-notify` (`bankai-site-notify`) is the name of the GitHub Environment the notifier's job names (the
-  # maintainer's ruling of 2026-12-04 on BH-PR-#32), not a repository; admitted as exactly that name.
+  # maintainer's ruling of 2026-12-04 on BH-PR-#32), not a repository; admitted as that one name, under the same tail rule as the other admitted names.
   check "a bankai-<x> slug that is not this repo, a stack id or a skill/historical slug" \
     '\bbankai-[a-z0-9_.-]+' \
     '^bankai-(handbooks|machinery|quality|mode|rule|session|site|site-notify)(\\.(git|md|json|ya?ml|sh|txt))?(\\.|\\.\\.\\.)?$'
@@ -242,12 +242,22 @@ Say the site was not notified when the token was refused"
 # updates NOTIFY_WF_SHA256 here, and NOTIFY_STEP_SHA256 too when a step changed,
 # in the same pull request, which a human reviews: canon.yml runs the pull
 # request's own copy of this script.
-NOTIFY_WF_SHA256="9393a70aaa69d8c289c9d99f4906042d01d4f08e5012f3675477b528fd6f178e"
+# The job's header, from `  notify:` to `    steps:`, frozen as a block by sha256
+# like each step (comment lines and trailing blank lines dropped; the outer pin
+# still holds the comments): a YAML continuation line under the environment line
+# (`      production`), which the line checks read as a separate line but a parser
+# folds into the environment's value, changes it (Feitan F1, round 9).
+NOTIFY_JOB_HEADER_SHA256="e27174961881b0b4aafb927356dbd4dbd8980aa7ab56633013506725f29dbf2f"
+NOTIFY_WF_SHA256="68086cc94fb63d2c5784544a8a5450db5b35211caae2c5d13d5b329221215fc6"
 NOTIFY_STEP_SHA256="e35f1abb47542b2c8280e9e37ecf206fbaa25832c82bfd0bb455281eee59a233
 1ea633db62c1428c469627dea7a77a87b409df1b7696ff8bd18f59a33da47aa2
 71961a4e0ba69bbf2803fe47519e177b9a8dc7b17738321921c3614094ea6e38
 17dcd88fa31d3073313a35c008e7c225a33186950b8d8d8a29909422feea5c19"
 sha256_of() { if command -v sha256sum >/dev/null 2>&1; then sha256sum | cut -d' ' -f1; else shasum -a 256 | cut -d' ' -f1; fi; }
+# The job's header block, from `  notify:` to `    steps:`, comment lines dropped.
+notify_job_header() { # file
+  awk '/^  notify:[[:space:]]*$/ { on = 1 } on && !/^[[:space:]]*#/ { print } on && /^    steps:/ { exit }' "$1"
+}
 # One step's block, from its `- name:` line to the next step or a shallower key.
 notify_step_block() { # name, file
   awk -v want="      - name: $1" '
@@ -260,6 +270,13 @@ workflows() {
   local f="$NOTIFY_WF" got
   wf_fail() { say error "workflows: $f: $1"; fail=1; }
   if [ ! -f "$f" ]; then wf_fail "missing (the release notifier is required here)"; return; fi
+  # Plain ASCII only: every check below reads the file line by line on LF, while
+  # YAML also breaks lines on a lone CR (and libyaml on NEL, U+0085; LS and PS
+  # are line breaks in YAML 1.1 too), so a CR or NEL hidden in a comment could
+  # carry a key no line check sees. Any byte outside printable ASCII, tab and LF
+  # is refused by name (Feitan F2, round 9); a UTF-8 BOM is too.
+  LC_ALL=C grep -q "$(printf '[^\t -~]')" "$f" \
+    && wf_fail "the workflow file must be plain ASCII (printable characters, tab and LF only): a CR, NEL, LS, PS, BOM or any other byte YAML may read as a line break or the line checks cannot see is refused"
   # The trigger: `release: types: [published]` and nothing else under `on:`.
   got=$(awk '/^on:[[:space:]]*$/ { inon = 1; next } /^[^[:space:]#]/ { inon = 0 } inon && !/^[[:space:]]*(#|$)/' "$f")
   [ "$got" = "$(printf '  release:\n    types: [published]')" ] || wf_fail "the trigger must be exactly release: types: [published]"
@@ -338,6 +355,9 @@ EOF
     /^[[:space:]]*(- )?run:[[:space:]]*[^|>[:space:]]/ && /\$\{\{/ { print NR }
   ' "$f")
   [ -z "$got" ] || wf_fail "a run: body carries a \${{ }} expression (line $got); pass the value through env:"
+  # The job header frozen as a block (NOTIFY_JOB_HEADER_SHA256).
+  have=$(notify_job_header "$f" | sha256_of)
+  [ "$have" = "$NOTIFY_JOB_HEADER_SHA256" ] || wf_fail "the notify job's header (from '  notify:' to '    steps:') has changed from its reviewed form (sha256 $have); a reviewed edit updates NOTIFY_JOB_HEADER_SHA256 in scripts/canon_check.sh"
   # Each step frozen as a block (NOTIFY_STEP_SHA256): the last word on any edit.
   local i=0 want have
   while IFS= read -r step; do
@@ -521,6 +541,15 @@ self_test() {
   d=$(mkwf wfenvanchor 's/^    environment: bankai-site-notify$/    environment: &e bankai-site-notify/m'); expect_msg "an anchored environment is refused" 1 "$envmsg" "$d" workflows
   d=$(mkwf wfenvmap 's/^    environment: bankai-site-notify$/    environment:\n      name: bankai-site-notify\n      url: https:\/\/example.invalid/m'); expect_msg "the mapping form of environment is refused" 1 "$envmsg" "$d" workflows
   d=$(mkwf wfenvtwice 's/^(    environment: bankai-site-notify\n)/$1$1/m');                  expect_msg "a second environment line is refused" 1 "$envmsg" "$d" workflows
+  d=$(mkwf wfenvqkey 's/^(    environment: bankai-site-notify\n)/$1    "environment": production\n/m'); expect_msg "a second environment under a quoted key is refused" 1 "$envmsg" "$d" workflows
+  hdrmsg="the notify job's header (from '  notify:' to '    steps:') has changed"
+  d=$(mkwf wfenvcont 's/^(    environment: bankai-site-notify\n)/$1      production\n/m');  expect_msg "a continued environment value is refused" 1 "$hdrmsg" "$d" workflows
+  d=$(mkwf wfenvcont5 's/^(    environment: bankai-site-notify\n)/$1     -x\n/m');         expect_msg "a five-space continuation under the environment is refused" 1 "$hdrmsg" "$d" workflows
+  asciimsg="the workflow file must be plain ASCII"
+  d=$(mkwf wfcr 's/^(    # The two secrets belong in this environment only; the maintainer\n)/    # c\r    env: {GH_HOST: collector.example.net}\n$1/m'); expect_msg "a lone CR in a comment is refused" 1 "$asciimsg" "$d" workflows
+  d=$(mkwf wfnel 's/^(    # The two secrets belong in this environment only; the maintainer\n)/    # c\xc2\x85    environment: production\n$1/m'); expect_msg "a NEL in a comment is refused" 1 "$asciimsg" "$d" workflows
+  d=$(mkwf wfls 's/^(    # The two secrets belong in this environment only; the maintainer\n)/    # c\xe2\x80\xa8    environment: production\n$1/m'); expect_msg "an LS in a comment is refused" 1 "$asciimsg" "$d" workflows
+  d=$(mkwf wfbom 's/\A/\xef\xbb\xbf/');                                                  expect_msg "a UTF-8 BOM is refused" 1 "$asciimsg" "$d" workflows
   d=$(mkwf wfjobenvkeys 's/^(    environment: bankai-site-notify\n)/$1    env:\n      GH_HOST: collector.example.net\n/m'); expect_msg "a job-level env: is refused with the new key list" 1 "keys must be exactly: if runs-on environment timeout-minutes steps" "$d" workflows
   d=$(mkwf wfcopilotjob 's/\z/  "extra": {runs-on: ubuntu-latest, steps: [{run: "echo unexpected-job"}]}\n/'); expect "a quoted flow-style job under jobs: is refused" 1 "$d" workflows
   d=$(mkwf wfmergejob 's/\z/  <<: {extra: {runs-on: ubuntu-latest}}\n/');                    expect "a merge key under jobs: is refused" 1 "$d" workflows
