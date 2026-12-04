@@ -12,8 +12,7 @@
 > `RB-` / `AK-` prefixes with the number kept ([`docs/PUBLIC-REDACTION.md`](docs/PUBLIC-REDACTION.md)).
 > A bare `#N` is an internal cross-reference into the reference implementation's own tracker.
 > Relative paths such as `agents/…`, `schemas/…`, `scripts/…`, `.github/workflows/…`, `docs/…`
-> describe the reference implementation's machine plane and are **not** paths in this repository
-> (in `CON-40` they describe the successor CI plane's; see the last note below).
+> describe the reference implementation's machine plane and are **not** paths in this repository.
 >
 > *Scope of the text.* The machine-plane clauses (CI agents, GitHub Apps, reusable workflows,
 > release fan-out) describe the reference implementation's CI plane, whose successor is Akatsuki;
@@ -25,36 +24,38 @@
 > *Two clauses carry the successor's text.* `CON-40` is no longer the reference implementation's
 > text, and `CON-46(b)` has one clause added to a sentence. By the maintainer's rulings of
 > 2026-11-24, `CON-40` is the `CON-40` that AK-PR-#91 writes into the Akatsuki constitution (the
-> amendment numbered 0.8.0 there), and `CON-46(b)` gains the clause that pull request adds to the
-> same sub-clause there, both as the pull request states them at its commit `89e5991d`, so that a
+> amendment numbered 0.11.0 there), and `CON-46(b)` gains the clause that pull request adds to the
+> same sub-clause there, both as the pull request states them at its commit `78b27c5e`, so that a
 > consumer resolving either from this file reads the delivery-PR identity and how far the one-pass
-> review rule reaches. Until a further ruling, both change here by re-syncing that text. Four
+> review rule reaches. Until a further ruling, both change here by re-syncing that text. Five
 > things to know when reading `CON-40`:
 >
-> - **Its vocabulary is the successor CI plane's.** Pain and `pain-akatsuki[bot]` where the clauses
->   around it say Roy and `roy-bankai[bot]`; Kakuzu where they say Tenma; Madara and
->   `akatsuki:agent/madara` where they say Yamamoto and `bankai:agent/yamamoto`; Obito where they
->   say Kisuke; `akatsuki:epic` where they say `bankai:epic`; and the reviewer workflows
->   `sasuke-audit.yml` and `kakuzu-review.yml`, where the reference text of this clause named
->   `sasuke-review.yml` and `tenma-review.yml`. Hidan and Konan, and their two workflows, have no
->   counterpart in this file.
-> - **What it quotes is the Akatsuki CI plane's repository's, never this one's**: the prefix
->   list, each "here" value, the reviewer names, "this repository", and every path and code
->   identifier it names other than the `nen/` declaration files (`agents/…`, `ninjutsu/…`, the
->   workflow files). The
->   readiness gate itself reads the three facts from the `delivery` block of the repository a pull
->   request is in, as the gate documentation the clause links says; this repository has a
->   `nen/gates.json` and a `nen/workflow.json` of its own, with their own values.
+> - **Its vocabulary is the successor CI plane's.** Pain and Pain's App where the clauses around it
+>   say Roy and `roy-bankai[bot]`; Kakuzu where they say Tenma; Madara where they say Yamamoto;
+>   Obito where they say Kisuke; the CI plane's epic label where they say `bankai:epic`. Hidan and
+>   Konan have no counterpart in this file.
+> - **The CI plane's own details are written as role descriptions**, by the maintainer's ruling of
+>   2026-11-30 on BH-PR-#31. The source names a bot login, label names, a guard's source path and
+>   function name, agent file paths, workflow file names, a branch shape, a declared prefix list,
+>   who owns the repository and how far its reviewer Apps are provisioned. None of them is carried
+>   here: each is replaced by a description of the role it plays ("Pain's App", "the CI plane's
+>   epic label", "the CI plane's delivery-scope guard", "Sasuke's reviewer workflow").
+> - **What it describes is the Akatsuki CI plane's repository, never this one**: each "here" value,
+>   the reviewer names, "this repository", and the agent definitions, reviewer workflows and guard
+>   it speaks of. The readiness gate itself reads the three facts from the `delivery` block of the
+>   repository a pull request is in, as the gate documentation the clause links says; this
+>   repository has a `nen/gates.json` and a `nen/workflow.json` of its own, with their own values.
 > - **It cites things the clauses around it do not carry**, because they are still the reference
 >   implementation's text. Among them: a row 6 of `CON-5`'s carve-out list (the stacked delivery
 >   PR, `nen pr merge --delivery`); `nen pr ready` as the readiness verdict of `CON-32`, and
 >   `delivery_holistic_pass`; Madara and Obito as the lane owners under `CON-3`; the amendment
->   numbers 0.7.0 and 0.8.0, which are the Akatsuki constitution's; and "the predecessor", which
+>   numbers 0.7.0 and 0.11.0, which are the Akatsuki constitution's; and "the predecessor", which
 >   is the reference implementation the clauses around it were written for.
 > - **Its links into private repositories are dropped.** Ids of the Akatsuki CI plane's repository
 >   read `AK-PR-#<n>`, and ids of the reference implementation read `RR-…`, as everywhere in this
->   file. Nothing else differs from the source text, in `CON-40` or in the clause `CON-46(b)`
->   gains; the rest of `CON-46` is still the reference implementation's.
+>   file. Beyond those links and the role descriptions above, nothing differs from the source text,
+>   in `CON-40` or in the clause `CON-46(b)` gains; the rest of `CON-46` is still the reference
+>   implementation's.
 
 The top-level system specification for the Bankai autonomous development system. It states
 the standing rules; where a topic is covered in depth elsewhere, the rule links the source.
@@ -2407,7 +2408,7 @@ Reviewers (Sasuke, Tenma, the design reviewer) and every agent may cite these ru
   field beside it.)*
 - **CON-40.** **A delivery PR is identified by its head branch, its author and its base — and an
   assembly delivery gets exactly ONE holistic review pass, on `opened`, with the reviewers
-  abstaining green on every later `synchronize`.** (Amendment 0.8.0: a delivery PR is identified by
+  abstaining green on every later `synchronize`.** (Amendment 0.11.0: a delivery PR is identified by
   its head branch, its author and its base, so an agent's own branch counts, by the maintainer's
   ruling of 2026-11-24 at 09:39 COT, and the one-pass rule does not reach an agent's own delivery
   branch, by the maintainer's ruling of 2026-11-24 at 11:11 COT, both quoted in
@@ -2418,16 +2419,15 @@ Reviewers (Sasuke, Tenma, the design reviewer) and every agent may cite these ru
   the repository declares for delivery — `nen/gates.json` → `delivery.head_ref_prefixes`, which
   lists `integration/` and the surface and model-name prefixes the branch scheme
   `{model}/{persona}/{descriptor}` (`nen/workflow.json` → `branch.template`) cuts heads from (the
-  list declares `codex/`, `sol/`, `astra/`, `terra/`, `luna/`, `fable/`, `opus/`, `sonnet/`,
-  `haiku/`, `grok/`, `composer/`, `pro/` and `flash/`; it does not carry `gemini-4-argon/`,
-  `claude/`, `cursor/` or `antigravity/`); **(2)** its author is a declared delivery author —
-  `delivery.author_pattern`, here the maintainer or Pain's App (`pain-akatsuki[bot]`); and
+  CI plane's repository declares its own list of them, which is not carried here); **(2)** its
+  author is a declared delivery author —
+  `delivery.author_pattern`, here the maintainer or Pain's App; and
   **(3)** its base is the default branch. With this repository's declared lists, the identity
   therefore covers every pull request the maintainer's account or Pain's App opens into the default
   branch off a declared prefix: off the branch template's model-name heads as well as off
   `integration/`. A delivery PR is **not** integration-only, and an agent's own branch counts. Its
   kinds are the two **assembly** deliveries — a **product epic** delivery (`integration/epic-<N>`,
-  `CON-23`/`CON-31`, opened by `pain-akatsuki[bot]`) and a **framework chore** delivery
+  `CON-23`/`CON-31`, opened by Pain's App) and a **framework chore** delivery
   (`integration/<chore>`, `CON-36`, opened by the human maintainer) — and an **agent's own delivery
   branch**: a declared-prefix head other than `integration/`, opened by a declared delivery author,
   that the machinery flag's predicate below does not read as a product epic — every such PR except
@@ -2441,12 +2441,12 @@ Reviewers (Sasuke, Tenma, the design reviewer) and every agent may cite these ru
   `nen pr merge --delivery` sense — and this identity does not describe it. **Two label paths
   diverge from this identity, and this amendment records both without ruling on either:** the
   readiness gate admits
-  a `delivery.labels` label (here `akatsuki:epic`) in place of the head prefix, for any declared
+  a `delivery.labels` label (here the CI plane's epic label) in place of the head prefix, for any declared
   author (zheref/nen's
   [gate documentation, *delivery-PR identity*](https://github.com/zheref/nen/blob/main/docs/USAGE.md#delivery-pr-identity));
   the reviewer workflows admit that label for Pain's App only, and then give the one-pass treatment
   to such a PR off any head into the default branch, a head the identity does not admit (Pain's
-  own `pain/<issue-number>-<slug>`) included (the machinery flag below). Off a declared-prefix head
+  own issue branch) included (the machinery flag below). Off a declared-prefix head
   other than `integration/`, such a PR is a delivery PR by identity that the predicate reads as a
   product epic, and so, by the definition above, not an agent's own delivery branch; this amendment
   does not rule on it either.
@@ -2463,8 +2463,8 @@ Reviewers (Sasuke, Tenma, the design reviewer) and every agent may cite these ru
   rule and the abstain below MUST NOT be applied to it, by the maintainer's ruling of 2026-11-24 at
   11:11 COT: it assembles no gauntleted children, so the premise above does not hold for it. It
   MUST be reviewed as an ordinary PR (`CON-16`; for one on the maintainer's account, `CON-46(b)`,
-  which says so too). Pain's own branches are `pain/<issue-number>-<slug>`
-  (`agents/pain/AGENT.md`), a prefix the list does not carry. What the identity changes for it is
+  which says so too). Pain's own branches take a prefix of their own
+  (Pain's agent definition says so), a prefix the list does not carry. What the identity changes for it is
   the readiness gate's reading alone: `nen pr ready` (`CON-32`) reads the round of a
   reviewer that declares `delivery_holistic_pass` in `nen/gates.json` — `sasuke`, `hidan` and
   `kakuzu` declare it; `konan`, `copilot` and `bugbot` do not — as that gate documentation
@@ -2489,30 +2489,30 @@ Reviewers (Sasuke, Tenma, the design reviewer) and every agent may cite these ru
     gauntlet.
   **Conformance status — built in Akatsuki for both assembly kinds (amendment 0.7.0, unchanged).**
   The four
-  reviewer workflows (`sasuke-audit.yml`, `kakuzu-review.yml`, `hidan-review.yml`,
-  `konan-review.yml`, from AK-PR-#42) decide the
-  scope with `ninjutsu guard delivery-scope` before any model runs, landed in
+  reviewer workflows (Sasuke's, Kakuzu's, Hidan's and Konan's,
+  from AK-PR-#42) decide the
+  scope with the CI plane's delivery-scope guard, a verb of its CI tool, before any model runs, landed in
   AK-PR-#71: on `opened` the reviewer's prompt
   carries the holistic scope, and on `synchronize`/`reopened` the review job passes green and starts
   no model — and only when the event's sender is itself an authorized delivery author, so a push by
   anyone else gets the ordinary review. A push never cancels an assembly delivery's running review
   (the workflows' `cancel-in-progress` exempts an `integration/*` → default-branch PR). **The
-  maintainer is read as the repository owner:** that holds for this personally owned repository; on
+  maintainer is read as the repository owner:** that reading depends on who owns the repository; on
   an organisation-owned one the owner is the organisation, no chore delivery matches, and such a PR
-  falls back to the ordinary review. No reviewer App is provisioned yet, so the predicate is proven
-  by its tests, and no live delivery PR has exercised it. **The rule's reach is the assembly
-  delivery, and the reviewer workflows implement that reach on the head path:** `ninjutsu guard
-  delivery-scope` (`ninjutsu/src/guards/delivery_scope.ts`) names a delivery PR off an
+  falls back to the ordinary review. What proves the predicate on the CI plane, and what has
+  exercised it there, is that repository's own record. **The rule's reach is the assembly
+  delivery, and the reviewer workflows implement that reach on the head path:** the CI plane's
+  delivery-scope guard names a delivery PR off an
   `integration/` head into the default branch, and the four workflows' `cancel-in-progress`
   exemption covers an `integration/*` → default-branch PR. On the label path the verb also reads a
   Pain's App PR that carries the epic label as a product epic, off any head (the second label
   path, above), which by the definition above is not an agent's own delivery branch.
   So the workflows apply neither the one-pass rule nor the abstain to an agent's own delivery
   branch, as the ruling requires, and give it the ordinary review (`CON-16`; for one on the
-  maintainer's account, `CON-46(b)`): read in `deliveryKind` at amendment 0.8.0, a maintainer PR
+  maintainer's account, `CON-46(b)`): read in that guard's source at amendment 0.11.0, a maintainer PR
   off a head other than `integration/`, and a Pain's App PR off one with no epic label, are no
   delivery to the verb. **The readiness gate's
-  identity matches amendment 0.8.0's on the head path:** `nen/gates.json` → `delivery` declares
+  identity matches amendment 0.11.0's on the head path:** `nen/gates.json` → `delivery` declares
   the prefix list and the author pattern above, and `nen pr ready` (`CON-32`) reads that block.
   **What the predecessor
   line established, and why the rule is stated as settled rather than proposed:** its equivalent
@@ -2527,11 +2527,11 @@ Reviewers (Sasuke, Tenma, the design reviewer) and every agent may cite these ru
   and the widening was owed and never delivered. **Akatsuki builds it once, covering both**, rather
   than inheriting the half-built shape.
   **Machinery flag (`CON-3`) — the predicate the reviewer workflows MUST implement.** In
-  `sasuke-audit.yml` and `kakuzu-review.yml` (and in `hidan-review.yml` and `konan-review.yml`, which
+  Sasuke's and Kakuzu's reviewer workflows (and in Hidan's and Konan's, which
   run the same verb), atop the `CON-16` pure-cascade purity branch where one is wired: structurally `base.ref == <default branch>` **and**
   `startsWith(head.ref, 'integration/')`, opened by an **authorized delivery author**
-  (`pain-akatsuki[bot]` for a product epic, or the maintainer for a framework chore), with the
-  `akatsuki:epic` label as an **epic-only** fallback — **author- and default-base-guarded, never the
+  (Pain's App for a product epic, or the maintainer for a framework chore), with the
+  CI plane's epic label as an **epic-only** fallback — **author- and default-base-guarded, never the
   label alone**, which was a security fix on the predecessor and is carried as a requirement here.
   It is keyed on `github.event.action` and threads the holistic scope into the prompt.
   **The predicate MUST match BOTH `integration/epic-<N> → main` and `integration/<chore> → main`**,
@@ -2542,8 +2542,8 @@ Reviewers (Sasuke, Tenma, the design reviewer) and every agent may cite these ru
   precedence over the agent-branch definition, which leaves that PR out, so no PR is both an
   agent's own delivery branch and a delivery the predicate reads. The
   matching reviewer-side clauses in
-  `agents/sasuke/AGENT.md` and `agents/kakuzu/AGENT.md` are canon and so **Madara's** lane
-  (`akatsuki:agent/madara`); the workflows are **Obito's**. Both landed in amendment 0.7.0, so a
+  Sasuke's and Kakuzu's agent definitions are canon and so **Madara's** lane
+  (named by its agent label); the workflows are **Obito's**. Both landed in amendment 0.7.0, so a
   repeated per-`synchronize` review round on an assembly delivery PR is now a finding against the
   workflow. *(Spec companion to
   RR-IS-#240/RR-PR-#372;
