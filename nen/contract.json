@@ -1,6 +1,6 @@
 {
   "$schema": "nen.contract/v1",
-  "$comment": "Authoritative dependency and execution declaration for zheref/bankai-handbooks, hand-authored at its Hatsu adoption (hatsu:tenkai, 2026-10-20) because nen shu detect finds no build marker in a prose repository and nen scaffold init proposes a lane only from one (tenkai section 4a). The dependency, halt and install blocks are the canon sibling's (zheref/hatsu nen/contract.json) carried verbatim, so this repository is judged by the same pin, bootstrap and no-improvisation rules as the rest of the estate; the project block is this repository's own. Where a copy of any value here appears in README.md, AGENTS.md, a rules file or a workflow, this file wins and the copy is the bug.",
+  "$comment": "This file defines the Nen dependency and execution settings for zheref/bankai-handbooks. Its bootstrap and install paths follow Hatsu conventions. The canon lanes are specific to this repository. When an example in the documentation or a workflow differs, use this contract.",
   "contract": "hatsu-nen-dependency",
   "contract_version": 2,
   "decision": "D10",
@@ -27,7 +27,7 @@
       "script_path_in_source": "bootstrap/nen.sh",
       "scriptSha256": "abf2bde0ebc207588bd078acbf861377d4755562514aec26d070aafd1267ba70",
       "scriptSha256Provenance": {
-        "$comment": "Check the downloaded script against scriptSha256 before running it. The taxonomy job verifies the Linux binary digest separately.",
+        "$comment": "Check the downloaded script against scriptSha256 before running it. The script is byte-identical at v0.31.0, v1.0.0 and v1.1.0. The taxonomy job in canon.yml runs the fetched script without checking its digest. It verifies the resulting Linux binary against the trusted contract separately.",
         "ref": "v1.1.0",
         "commit": "d907a6a61d16c298e96c6abbd91d39d27590169f",
         "path": "bootstrap/nen.sh",
@@ -89,7 +89,7 @@
       "why_shell_here": "Chicken-and-egg, and it is the ONLY reason shell is permitted anywhere on this path. `nen bootstrap` is a nen subcommand, so invoking it presupposes the binary that is precisely what is missing. The script exists because a bootstrap written in the language its own output provides cannot run before that output exists. This is the sole carve-out; it does not generalize to any other operation."
     },
     "nen_present_out_of_range": {
-      "when": "`nen shu tools --repo <this checkout>` answers the `nen` row `present-but-wrong-version` — the binary parses and does not satisfy `minimum` under dependency.zero_major_caveat's floor rule. The row is the verdict; the range is never recomputed here. TWO SHAPES, ONE PATH: a pin BELOW the build's compatibility floor (the row names the repin, and no build of that line will ever satisfy it — the fix is a pull request against this file, not an install), and a binary OLDER than the pin (the install below is the whole fix).",
+      "when": "Use the commands below when the installed Nen falls outside dependency.minimum_semantics or when nen shu tools --repo . reports BEHIND (exit 7). A compatible 1.x version older than dependency.pinned_ref still meets the minimum. Installing the pinned binary also brings that checkout up to date. Verify the script against dependency.bootstrap.scriptSha256 before executing it.",
       "path": "Re-pin THROUGH NEN'S OWN VERB. A working nen is on PATH, so the chicken-and-egg rationale does not apply and the shell path is not the one to reach for.",
       "commands": [
         "curl -fsSL https://raw.githubusercontent.com/zheref/nen/v1.1.0/bootstrap/nen.sh -o <local-file>",
