@@ -1,4 +1,5 @@
 {
+  "$schema": "nen.gates/v1",
   "version": 1,
   "$comment": "Canon repository. Copilot supplies the sole automated review round; a separate APPROVED review is not required, and the maintainer's human merge decision remains outside this automated readiness verdict. `approval_policy: \"review-round-only\"` is what makes the empty `default_approvers` legal and is load-bearing in both directions -- deleting it makes the loader refuse the empty approval set. Modelled on the canon sibling's file so the two repositories are judged by the same reviewer vocabulary.",
   "reviewers": [
