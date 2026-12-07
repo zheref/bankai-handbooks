@@ -32,6 +32,41 @@ cite and every consumer mirrors. A consumer never authors canon — it carries a
 per-surface mirror rendered from a **tag** of this repository by Hatsu/Nen, with a drift check
 ([`handbooks/README.md` → *How canon reaches a consumer*](handbooks/README.md#how-canon-reaches-a-consumer-con-13)).
 
+## Using Handbooks with Hatsu and Nen 1.x
+
+The [handbook set](handbooks/VERSION) has its own version. A Hatsu or Nen
+upgrade leaves your mirrored rules at their current tag. To adopt Handbooks
+v0.13.0, wait for its [release](https://github.com/zheref/bankai-handbooks/releases),
+then run `hatsu:limbo to v0.13.0 as sync` in the consumer repository. Review
+the generated changes on each surface. Use `hatsu:kido` to record a port ruling.
+
+For work in this repository, the [Nen contract](nen/contract.json) accepts
+Nen 1.0.0 and later 1.x versions. A fresh install uses the exact release in
+`dependency.pinned_ref`. In 1.x, existing commands, required output fields
+and documented exit codes stay compatible. New optional fields may appear.
+
+An older 1.x binary can meet the minimum and still be behind the pin.
+For example, with a v1.1.0 pin, Nen 1.0.0 can lint this repository, but
+`nen shu tools --repo .` reports `BEHIND` and exits 7. Follow the
+`install_paths.nen_present_out_of_range` commands in the contract to fetch
+the pinned bootstrap to a file. Check its SHA-256 against
+`dependency.bootstrap.scriptSha256` before running it. Link the returned
+executable as `nen` in a session-local directory at the front of your PATH,
+then rerun the checks.
+
+If your project still uses Nen 0.x, follow the
+[Hatsu upgrade guide](https://github.com/zheref/hatsu/blob/main/docs/UPGRADING-TO-1.md).
+First add the gates schema on the old pin. After that change merges, update
+the other schemas, pin and checksums together. Check the selected binary
+and the repository configuration from the checkout root.
+
+```sh
+nen --version
+nen shu tools --repo .
+nen schema check --repo .
+nen shu lint --repo .
+```
+
 ## Working here
 
 - [`AGENTS.md`](AGENTS.md) is the contract for any agent (and human) editing canon here;
