@@ -1,5 +1,5 @@
 {
-  "$schema": "nen.workflow/v0.1",
+  "$schema": "nen.workflow/v1",
   "$comment": "zheref/bankai-handbooks' workflow policy, the policy half of the two-file model documented in zheref/hatsu docs/WORKFLOW.md: nen/contract.json says what nen EXECUTES (the canon lane and its verbs), this file says what the workflow DECIDES with. Hand-authored at the Hatsu adoption of 2026-10-20 (hatsu:tenkai), modelled on the canon sibling zheref/hatsu's own file: the blocks every skill reads the same way (models, notifications, profile, monitor, commits, reports.sections, futon) are carried verbatim from it; the blocks that are this repository's own (iteration, tests, coverage, review.scopes, release.unitPaths, direct, aiReviewers) are written for a prose repository. nen schema check validates this file at the pinned build; every value is a policy default, never a fact about the machine. The merge gate is G4 (CON-7): this is a canon repository, so every delivery PR here ends at the maintainer's merge prompt and nothing merges it -- the one exception is hatsu:getsuga section 3a merging its own release-proposal PR inside release.unitPaths (the ruling of 2026-09-26), which is why unitPaths below holds the collation and the registry's latest key and never a handbooks/ path.",
   "branch": {
     "template": "{model}/{persona}/{descriptor}",
