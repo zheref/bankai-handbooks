@@ -45,6 +45,15 @@ Nen 1.0.0 and later 1.x versions. A fresh install uses the exact release in
 `dependency.pinned_ref`. In 1.x, existing commands, required output fields
 and documented exit codes stay compatible. New optional fields may appear.
 
+An older 1.x binary can meet the minimum and still be behind the pin.
+For example, with a v1.1.0 pin, Nen 1.0.0 can lint this repository, but
+`nen shu tools --repo .` reports `BEHIND` and exits 7. Follow the
+`install_paths.nen_present_out_of_range` commands in the contract to fetch
+the pinned bootstrap to a file. Check its SHA-256 against
+`dependency.bootstrap.scriptSha256` before running it. Link the returned
+executable as `nen` in a session-local directory at the front of your PATH,
+then rerun the checks.
+
 If your project still uses Nen 0.x, follow the
 [Hatsu upgrade guide](https://github.com/zheref/hatsu/blob/main/docs/UPGRADING-TO-1.md).
 First add the gates schema on the old pin. After that change merges, update
