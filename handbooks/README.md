@@ -135,7 +135,7 @@ One source, a generated mirror everywhere it is read:
    always-load set ([`INDEX.md`](INDEX.md)) plus exactly **one** stack handbook.
 4. **Render, per surface.** Hatsu/Nen substitute the consumer's `canon-values` bindings
    into the stack's `rules/` and write the result into the rules location of **each agent
-   surface the consumer uses** — Claude Code `.claude/rules/`, Codex `AGENTS.md`, Cursor
+   surface the consumer uses** — Claude Code `.claude/rules/`, Codex `AGENTS.md`, Grok Build
    `.cursor/rules/`, Antigravity `.agents/rules/`, and any surface added later — each in that
    surface's own file shape and size limits. Every generated file carries a marker naming
    its source path and pin. (Today `nen canon mirror generate` renders one rules directory;

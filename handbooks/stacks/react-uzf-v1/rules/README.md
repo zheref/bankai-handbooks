@@ -8,7 +8,7 @@ tier in {{CORE_PACKAGE}} — and, on scaffold scenario 2A only, a **third** rend
 {{DESKTOP_APP}} Electron shell (`14-electron-desktop-shell`, `RC-64`–`RC-69`; the decision is
 recorded under *Reconciliation decisions* below). A consumer repo on this stack carries a **generated, pinned mirror** of
 these files in each agent surface's rules location (`.claude/rules/` for Claude Code, and the Codex /
-Cursor / Antigravity equivalents), never hand-authored, so every agent loads them natively
+Grok Build / Antigravity equivalents), never hand-authored, so every agent loads them natively
 (history: `<reference-repo>#34`). This stack has no live reference product yet, so every code sample and
 `{{TOKEN}}` in these files is illustrative, not drawn from a shipped repo. The cross-platform
 concepts these rules refine live in [`../../../uzf-core.md`](../../../uzf-core.md) (`UZF-{n}`).

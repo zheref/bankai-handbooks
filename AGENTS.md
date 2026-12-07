@@ -46,7 +46,7 @@ agent conventions — output header, stamp, verdict line, object notation, gates
 6. **A stack rule refines its `UZF-{n}` parent and names it; it never contradicts it.** A genuine
    conflict is a `bankai:handbook-question`, not an edit that picks a side silently.
 7. **The mirror doctrine is `CON-13` — keep it, do not weaken it.** Consumers carry generated,
-   pinned mirrors in **every** agent surface's rules location (Claude Code, Codex, Cursor,
+   pinned mirrors in **every** agent surface's rules location (Claude Code, Codex, Grok Build,
    Antigravity, …). Write doctrine that accommodates any surface; never assume one.
 8. **The `BC-` prefix stays** even though its scenario is `bankai-machinery`. Say so wherever the
    rename could confuse a reader.

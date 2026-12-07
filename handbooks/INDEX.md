@@ -5,7 +5,7 @@ with the actual contents of `handbooks/`. Resolution is `CON-13`: **this reposit
 `zheref/bankai-handbooks` — is the single canonical source** of every handbook and rule family.
 A consumer repo never authors canon of its own. It carries a **generated, pinned mirror** of its
 stack-relevant canon, rendered into the rules location of **each agent surface it uses** (Claude
-Code `.claude/rules/`, Codex `AGENTS.md`, Cursor `.cursor/rules/`, Antigravity `.agents/rules/`,
+Code `.claude/rules/`, Codex `AGENTS.md`, Grok Build `.cursor/rules/`, Antigravity `.agents/rules/`,
 …) from a **tag** of this repository by Hatsu/Nen, with a drift check that fails when a mirror is
 hand-edited or lags its pin. Whether an agent resolves the set live (`nen canon resolve` against a
 checkout of this repository) or reads its repo's mirror, it reads **this** canon — one source, no

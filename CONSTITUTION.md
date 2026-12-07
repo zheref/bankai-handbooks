@@ -409,7 +409,7 @@ Reviewers (Sasuke, Tenma, the design reviewer) and every agent may cite these ru
   scenario recorded for that repo in the consumer registry. A consumer repo **authors no canon of
   its own**. But adherence depends on the rules being *physically present* where an agent reads —
   each agent surface natively auto-loads its own rules location (Claude Code `.claude/rules/`,
-  Codex `AGENTS.md`, Cursor `.cursor/rules/`, Antigravity `.agents/rules/`, and any surface added
+  Codex `AGENTS.md`, Grok Build `.cursor/rules/`, Antigravity `.agents/rules/`, and any surface added
   later), whereas a fetched external reference is only as good as the agent's diligence in opening
   it. So each consumer repo carries a **generated, pinned mirror** of its stack-relevant canon in
   the rules location of **every surface it uses** — **never hand-edited**, rendered from
