@@ -11,6 +11,16 @@ when the repository is merely edited.
 ### Unreleased
 _(nothing awaiting release.)_
 
+### v0.14.0 — Grok Build and Gemini tiers
+
+#### Changed
+
+- Use Grok Build for the desktop app and keep the `cursor` adapter key and `.cursor/` paths. Map Gemini 4 Carbon, Neon, Hydrogen and Gemini 3.8 Flash to frontier, deep, fast and economy.
+
+#### Fixed
+
+- Check links against the complete file list without a pipe that can close early under load. Name Carbon, Neon, Hydrogen and Flash in the Gemini issue label.
+
 ### v0.13.0 — Port rulings, Expo SDK 55 and Nen 1.x
 
 Use [`hatsu:kido` for new port rulings](https://github.com/zheref/bankai-handbooks/pull/29). This release also collects [port files, spec guidance and the Compose registry](https://github.com/zheref/bankai-handbooks/pull/22), [Expo SDK 55 guidance](https://github.com/zheref/bankai-handbooks/pull/23), [issue classification](https://github.com/zheref/bankai-handbooks/pull/24) and [updated validation tools](https://github.com/zheref/bankai-handbooks/pull/30).
