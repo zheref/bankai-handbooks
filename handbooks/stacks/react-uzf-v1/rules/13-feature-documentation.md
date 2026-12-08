@@ -82,7 +82,7 @@ docs/
   time their feature is touched.
 - **No standalone `.mermaid` files.** They render only in editors that ship a
   dedicated mermaid extension. A ` ```mermaid ` fenced block inside a
-  Markdown file is rendered out-of-the-box by GitHub, VS Code, Cursor, Zed,
+  Markdown file is rendered out-of-the-box by GitHub, VS Code, Grok Build, Zed,
   Warp's Markdown preview, Obsidian, and Typora — the common denominator.
 
 ## When a doc must exist (UZF-21)

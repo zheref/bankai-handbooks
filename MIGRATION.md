@@ -129,7 +129,7 @@ Authored for this repository:
   canonical source; consumers keep a generated, pinned mirror — sourced from a tag of this
   repository by Hatsu/Nen (`nen canon resolve`, `nen canon mirror generate`, `nen canon mirror
   check`), rendered into the rules location of every agent surface the consumer uses (Claude Code
-  `.claude/rules/`, Codex `AGENTS.md`, Cursor `.cursor/rules/`, Antigravity `.agents/rules/`, and
+  `.claude/rules/`, Codex `AGENTS.md`, Grok Build `.cursor/rules/`, Antigravity `.agents/rules/`, and
   any added later)**, with a drift check. The mirror concept is kept and re-pointed, not deleted.
   The old "Transition" bullet became a "History" bullet; the pin-discipline bullet is unchanged.
 - **`handbooks/INDEX.md`** header, **`handbooks/stack-matrix.md`** § *How resolution works* and the

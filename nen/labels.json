@@ -308,12 +308,12 @@
     },
     {
       "name": "model/grok",
-      "description": "hatsu:direct primary pick: Grok line, served by Cursor as its editor-native frontier agent",
+      "description": "hatsu:direct primary pick: Grok line, served by Grok Build as its editor-native frontier agent",
       "color": "006b75"
     },
     {
       "name": "model/composer",
-      "description": "hatsu:direct primary pick: Cursor Composer line for low-ambiguity, repository-wide edits",
+      "description": "hatsu:direct primary pick: Grok Build Composer line for low-ambiguity, repository-wide edits",
       "color": "006b75"
     }
   ]

@@ -4,7 +4,7 @@
 The **single source** for the Jetpack Compose + Hilt UZF stack's operational rules (`CON-13`) — the
 Compose twin of `swiftui-tca-uzf-v2`. A consumer repo on this stack carries a **generated, pinned
 mirror** of these files in each agent surface's rules location (`.claude/rules/` for Claude Code, and
-the Codex / Cursor / Antigravity equivalents), never hand-authored, so every agent loads them
+the Codex / Grok Build / Antigravity equivalents), never hand-authored, so every agent loads them
 natively (history: `<reference-repo>#34`, Phase B). The condensed, ID'd form and the one `KT-{n}` registry live in
 [`../architecture.md`](../architecture.md) and the cross-platform concepts in
 [`../../../uzf-core.md`](../../../uzf-core.md) (`UZF-{n}`); these rule files are the operational

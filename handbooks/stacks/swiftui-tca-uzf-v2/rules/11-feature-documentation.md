@@ -62,7 +62,7 @@ docs/
   `docs/Features/InboxScreen.md`.
 - **No standalone `.mermaid` files.** They render only in editors with a dedicated
   mermaid extension. A ` ```mermaid ` fenced block inside a Markdown file is
-  rendered out-of-the-box by GitHub, VS Code, Cursor, Zed, Warp's Markdown preview,
+  rendered out-of-the-box by GitHub, VS Code, Grok Build, Zed, Warp's Markdown preview,
   Obsidian, and Typora — the common denominator.
 
 ## When a doc must exist (UZF-21)
