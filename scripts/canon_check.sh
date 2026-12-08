@@ -175,8 +175,12 @@ committable() { # path -> 0 when it is a committable file, or a directory holdin
   # be in the committable set, as a file or as the directory of one.
   local p="$1"
   [ -n "$p" ] || return 0
-  printf '%s\n' "${FILES[@]}" | grep -qxF -- "$p" && return 0
-  printf '%s\n' "${FILES[@]}" | grep -q -- "^$(printf '%s' "$p" | sed 's/[][\\.*^$]/\\&/g')/" && return 0
+  # A short-circuiting grep closed the pipe before printf finished on large
+  # inventories. With pipefail that SIGPIPE appeared as a missing link (#37).
+  local file
+  for file in "${FILES[@]}"; do
+    if [[ "$file" == "$p" || "$file" == "$p/"* ]]; then return 0; fi
+  done
   return 1
 }
 
@@ -266,6 +270,14 @@ self_test() {
   d=$(mk coldl);  printf '[x](nope.md)\n' > "$d/c:d.md"; git -C "$d" add -A >/dev/null; expect "a dangling link in a file whose name carries a colon is refused" 1 "$d" links
   d=$(mk ignl);   mkdir -p "$d/.nen"; printf 'x\n' > "$d/.nen/ignored.md"; printf '[x](.nen/ignored.md) [y](../%s/README.md)\n' "$(basename "$d")" > "$d/a.md"; expect "a link to an ignored file, or out of the root, is dangling" 1 "$d" links
   d=$(mk dirl);   printf '[x](docs) [y](docs/) [z](./docs/../README.md)\n' > "$d/a.md"; expect "a link to a directory holding committable files, or through ./ and ../, resolves" 0 "$d" links
+  d=$(mk large)
+  mkdir -p "$d/target[1]"
+  printf '%s\n' '[file](target[1]/a.md) [directory](target[1])' > "$d/README.md"
+  printf '%s\n' OK > "$d/target[1]/a.md"
+  for ((i=0; i<1100; ++i)); do : > "$d/zz-long-inventory-entry-to-exceed-pipe-capacity-0000000000000000-$i"; done
+  expect "a large inventory resolves exact file and directory names" 0 "$d" links
+  printf '%s\n' '[absent](target[1]/b.md)' > "$d/README.md"
+  expect "a missing file in a large inventory is refused" 1 "$d" links
   d=$(mk gone);   rm "$d/README.md";                                    expect "a tracked file deleted without git rm is skipped, not refused" 0 "$d" redaction
   d=$(mk anchor); printf '[x](README.md#ok) [y](<owner/name>) [z](%s)\n' "https://github.com""/zheref/nen" > "$d/a.md"; expect "anchors, placeholders and absolute links are not dangling" 0 "$d" links
   if [ "$(id -u)" != 0 ]; then
