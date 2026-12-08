@@ -13,7 +13,7 @@ _(nothing awaiting release.)_
 
 ### v0.14.0 — Grok Build and Gemini tiers
 
-Model names [#40](https://github.com/zheref/bankai-handbooks/pull/40), link validation [#41](https://github.com/zheref/bankai-handbooks/pull/41), release collation [#42](https://github.com/zheref/bankai-handbooks/pull/42).
+Model names [#40](https://github.com/zheref/bankai-handbooks/pull/40), link validation [#41](https://github.com/zheref/bankai-handbooks/pull/41), release collation [#42](https://github.com/zheref/bankai-handbooks/pull/42), release history [#43](https://github.com/zheref/bankai-handbooks/pull/43).
 
 #### Changed
 
