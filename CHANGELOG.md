@@ -15,7 +15,7 @@ _(nothing awaiting release.)_
 
 Model names [#40](https://github.com/zheref/bankai-handbooks/pull/40), link validation [#41](https://github.com/zheref/bankai-handbooks/pull/41), release collation [#42](https://github.com/zheref/bankai-handbooks/pull/42), release history [#43](https://github.com/zheref/bankai-handbooks/pull/43).
 
-The previous tag was v0.12.0. This release also includes the changes described under v0.13.0 below, including handbook structure [#22](https://github.com/zheref/bankai-handbooks/pull/22), Expo SDK 55 [#23](https://github.com/zheref/bankai-handbooks/pull/23), issue classification [#24](https://github.com/zheref/bankai-handbooks/pull/24), Nen tooling [#30](https://github.com/zheref/bankai-handbooks/pull/30).
+The range review [#44](https://github.com/zheref/bankai-handbooks/pull/44) confirms that the previous tag was v0.12.0. This release also includes the changes described under v0.13.0 below, including handbook structure [#22](https://github.com/zheref/bankai-handbooks/pull/22), Expo SDK 55 [#23](https://github.com/zheref/bankai-handbooks/pull/23), issue classification [#24](https://github.com/zheref/bankai-handbooks/pull/24), Nen tooling [#30](https://github.com/zheref/bankai-handbooks/pull/30), port rulings [#29](https://github.com/zheref/bankai-handbooks/pull/29), gates schema [#38](https://github.com/zheref/bankai-handbooks/pull/38) and the Nen upgrade [#39](https://github.com/zheref/bankai-handbooks/pull/39).
 
 #### Changed
 
