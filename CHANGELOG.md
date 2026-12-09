@@ -13,6 +13,8 @@ _(nothing awaiting release.)_
 
 ### v0.14.0 — Grok Build and Gemini tiers
 
+Model names [#40](https://github.com/zheref/bankai-handbooks/pull/40), link validation [#41](https://github.com/zheref/bankai-handbooks/pull/41), release collation [#42](https://github.com/zheref/bankai-handbooks/pull/42), release history [#43](https://github.com/zheref/bankai-handbooks/pull/43).
+
 #### Changed
 
 - Use Grok Build for the desktop app and keep the `cursor` adapter key and `.cursor/` paths. Map Gemini 4 Carbon, Neon, Hydrogen and Gemini 3.8 Flash to frontier, deep, fast and economy.
