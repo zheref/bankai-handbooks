@@ -15,6 +15,8 @@ _(nothing awaiting release.)_
 
 Model names [#40](https://github.com/zheref/bankai-handbooks/pull/40), link validation [#41](https://github.com/zheref/bankai-handbooks/pull/41), release collation [#42](https://github.com/zheref/bankai-handbooks/pull/42), release history [#43](https://github.com/zheref/bankai-handbooks/pull/43).
 
+The previous tag was v0.12.0. This release also includes the changes described under v0.13.0 below, including handbook structure [#22](https://github.com/zheref/bankai-handbooks/pull/22), Expo SDK 55 [#23](https://github.com/zheref/bankai-handbooks/pull/23), issue classification [#24](https://github.com/zheref/bankai-handbooks/pull/24), Nen tooling [#30](https://github.com/zheref/bankai-handbooks/pull/30).
+
 #### Changed
 
 - Use Grok Build for the desktop app and keep the `cursor` adapter key and `.cursor/` paths. Map Gemini 4 Carbon, Neon, Hydrogen and Gemini 3.8 Flash to frontier, deep, fast and economy.
